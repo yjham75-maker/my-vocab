@@ -1644,7 +1644,23 @@ canvas#writeCanvas {
     const cleanText = String(text || "").trim();
     if (!cleanText) { if (onEnd) onEnd(); return; }
     const key = cleanText.toLowerCase();
-    const mp3 = BUNDLED_AUDIO[key] || `api/tts?q=${encodeURIComponent(cleanText)}`;
+    const mp3 = BUNDLED_AUDIO[key];
+    if (!mp3) {
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(cleanText);
+          u.lang = "en-US";
+          u.rate = Math.max(0.5, Math.min(2.0, rate));
+          u.onend = () => { if (onEnd) onEnd(); };
+          u.onerror = () => { if (onEnd) onEnd(); };
+          window.speechSynthesis.speak(u);
+          return;
+        } catch (e) {}
+      }
+      if (onEnd) onEnd();
+      return;
+    }
     try {
       audioPlayer.pause();
       audioPlayer.src = mp3;
@@ -2207,6 +2223,116 @@ canvas#writeCanvas {
       return findSuggestions(q);
     }
 
+
+    function _stripHtml(s) {
+      return String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    }
+    function _isKoreanQuery(q) {
+      return /[가-힣]/.test(q || "");
+    }
+    function _detectKindLocal(q) {
+      const s = String(q || "").trim();
+      const words = s.split(/\s+/).filter(Boolean);
+      if (words.length >= 5 || /[.?!]$/.test(s)) return "sentence";
+      if (words.length >= 2) return "idiom";
+      return "word";
+    }
+    async function _mmTranslate(text, pair) {
+      try {
+        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${pair}`);
+        if (!res.ok) return "";
+        const data = await res.json();
+        const t = (data && data.responseData && data.responseData.translatedText) ? String(data.responseData.translatedText).trim() : "";
+        return t;
+      } catch (e) { return ""; }
+    }
+    async function _fetchWiktionaryExamples(word) {
+      const out = { pos: "", examples: [] };
+      try {
+        const res = await fetch(`https://en.wiktionary.org/api/rest_v1/page/definition/${encodeURIComponent(word.toLowerCase())}`);
+        if (!res.ok) return out;
+        const data = await res.json();
+        const enArr = Array.isArray(data && data.en) ? data.en : [];
+        const posMap = { Noun: "명사", Verb: "동사", Adjective: "형용사", Adverb: "부사", Preposition: "전치사", Conjunction: "접속사", Interjection: "감탄사", Pronoun: "대명사" };
+        if (enArr.length && enArr[0].partOfSpeech) {
+          out.pos = posMap[enArr[0].partOfSpeech] || enArr[0].partOfSpeech;
+        }
+        const seen = new Set();
+        for (const grp of enArr) {
+          const defs = Array.isArray(grp.definitions) ? grp.definitions : [];
+          for (const d of defs) {
+            const pexs = Array.isArray(d.parsedExamples) ? d.parsedExamples : [];
+            for (const p of pexs) {
+              const exEn = _stripHtml(p.example);
+              if (exEn && exEn.length >= 8 && exEn.length <= 160 && !seen.has(exEn.toLowerCase())) {
+                seen.add(exEn.toLowerCase());
+                out.examples.push({ tag: "예문", en: exEn, ko: "" });
+                if (out.examples.length >= 4) return out;
+              }
+            }
+            const exs = Array.isArray(d.examples) ? d.examples : [];
+            for (const e of exs) {
+              const exEn = _stripHtml(e);
+              if (exEn && exEn.length >= 8 && exEn.length <= 160 && !seen.has(exEn.toLowerCase())) {
+                seen.add(exEn.toLowerCase());
+                out.examples.push({ tag: "예문", en: exEn, ko: "" });
+                if (out.examples.length >= 4) return out;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      return out;
+    }
+    async function clientLiveLookup(q) {
+      const clean = String(q || "").trim();
+      if (!clean) return { results: [], examples: [] };
+      const isKo = _isKoreanQuery(clean);
+      const enWord = isKo ? (await _mmTranslate(clean, "ko|en")) : clean;
+      const koMeaning = isKo ? clean : (await _mmTranslate(clean, "en|ko"));
+      const kind = _detectKindLocal(enWord || clean);
+      let pos = "";
+      let examples = [];
+
+      // Built-in dictionary match takes priority for crisp Korean examples
+      const localMatch = (typeof findSuggestions === "function")
+        ? findSuggestions(enWord || clean).find(x => (x.w || "").toLowerCase() === (enWord || clean).toLowerCase())
+        : null;
+      if (localMatch) {
+        pos = localMatch.pos || "";
+        examples = Array.isArray(localMatch.ex) ? localMatch.ex.slice(0, 4) : [];
+      }
+
+      // Fetch real English examples from Wiktionary REST API for single words
+      if (kind === "word" && enWord && /^[a-zA-Z\-\x27]+$/.test(enWord)) {
+        const wk = await _fetchWiktionaryExamples(enWord);
+        if (!pos && wk.pos) pos = wk.pos;
+        if (wk.examples.length) {
+          const toAdd = wk.examples.filter(e => !examples.some(x => x.en.toLowerCase() === e.en.toLowerCase())).slice(0, 3);
+          for (const ex of toAdd) {
+            const tr = await _mmTranslate(ex.en, "en|ko");
+            ex.ko = tr || "";
+            examples.push(ex);
+          }
+        }
+      }
+
+      // Fallback example if none found
+      if (!examples.length && kind === "sentence") {
+        examples.push({ tag: "문장", en: enWord || clean, ko: koMeaning || "" });
+      }
+
+      const item = {
+        w: enWord || clean,
+        ph: (localMatch && localMatch.ph) ? localMatch.ph : "",
+        pos: pos || (kind === "sentence" ? "문장" : kind === "idiom" ? "숙어" : ""),
+        m: koMeaning || (localMatch ? localMatch.m : ""),
+        kind,
+        ex: examples.slice(0, 4)
+      };
+      return { results: (item.w && item.m) ? [item] : [], examples: item.ex };
+    }
+
     async function runLiveLookup(qOverride) {
       const q = (qOverride !== undefined ? qOverride : state.queryText).trim();
       if (!q) return;
@@ -2215,8 +2341,7 @@ canvas#writeCanvas {
       state.liveQuery = q;
       renderSuggestBox();
       try {
-        const res = await fetch(`api/lookup?q=${encodeURIComponent(q)}`);
-        const data = await res.json();
+        const data = await clientLiveLookup(q);
         if (state.queryText.trim().toLowerCase() !== q.toLowerCase()) return;
         state.liveResults = Array.isArray(data.results) ? data.results : [];
         if (!state.liveResults.length) {
@@ -2934,8 +3059,7 @@ canvas#writeCanvas {
           fetchBtn.disabled = true;
           fetchBtn.textContent = "찾는 중...";
           try {
-            const res = await fetch(`api/lookup?q=${encodeURIComponent(cur.w)}`);
-            const data = await res.json();
+            const data = await clientLiveLookup(cur.w);
             const fetched = Array.isArray(data.examples) ? data.examples : [];
             if (!fetched.length) {
               toast("새 예문을 찾지 못했어요.");
