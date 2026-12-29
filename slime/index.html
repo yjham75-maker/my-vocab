@@ -2284,6 +2284,59 @@ canvas#writeCanvas {
       } catch (e) {}
       return out;
     }
+
+    async function clientHandwrite(ink, width, height, lang) {
+      const itc = (lang === "ko") ? "ko-t-i0-handwrit" : "en-t-i0-handwrit";
+      const payload = {
+        options: "enable_pre_space",
+        requests: [{
+          writing_guide: { writing_area_width: Math.round(width || 300), writing_area_height: Math.round(height || 160) },
+          ink: ink,
+          language: (lang === "ko") ? "ko" : "en"
+        }]
+      };
+      const res = await fetch(`https://inputtools.google.com/request?itc=${itc}&app=demopage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) return { ok: false, candidates: [] };
+      const data = await res.json();
+      if (Array.isArray(data) && data[0] === "SUCCESS" && Array.isArray(data[1]) && data[1][0] && Array.isArray(data[1][0][1])) {
+        const cands = data[1][0][1].map(x => String(x || "").trim()).filter(Boolean).slice(0, 6);
+        return { ok: cands.length > 0, candidates: cands };
+      }
+      return { ok: false, candidates: [] };
+    }
+
+    async function clientOcr(dataUrl, lang) {
+      const fd = new FormData();
+      fd.append("apikey", "helloworld");
+      fd.append("base64Image", dataUrl);
+      fd.append("language", (lang === "ko") ? "kor" : "eng");
+      fd.append("isOverlayRequired", "false");
+      fd.append("OCREngine", "2");
+      const res = await fetch("https://api.ocr.space/parse/image", { method: "POST", body: fd });
+      if (!res.ok) return { ok: false, text: "", words: [] };
+      const data = await res.json();
+      const parsed = (data && Array.isArray(data.ParsedResults) && data.ParsedResults[0]) ? String(data.ParsedResults[0].ParsedText || "") : "";
+      const text = parsed.replace(/\r/g, " ").replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
+      const rawTokens = (lang === "ko")
+        ? text.match(/[가-힣a-zA-Z][가-힣a-zA-Z\-\x27]{1,}/g) || []
+        : text.match(/[a-zA-Z][a-zA-Z\-\x27]{1,}/g) || [];
+      const seen = new Set();
+      const words = [];
+      for (const w of rawTokens) {
+        const k = w.toLowerCase();
+        if (!seen.has(k)) {
+          seen.add(k);
+          words.push(w);
+          if (words.length >= 24) break;
+        }
+      }
+      return { ok: words.length > 0 || !!text, text, words };
+    }
+
     async function clientLiveLookup(q) {
       const clean = String(q || "").trim();
       if (!clean) return { results: [], examples: [] };
@@ -2568,12 +2621,7 @@ canvas#writeCanvas {
         state.hwError = "";
         renderWords();
         try {
-          const res = await fetch("api/handwrite", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ink: state.hwStrokes, width: cw, height: ch, lang: state.hwLang })
-          });
-          const data = await res.json();
+          const data = await clientHandwrite(state.hwStrokes, cw, ch, state.hwLang);
           if (data.ok && Array.isArray(data.candidates) && data.candidates.length) {
             state.hwCandidates = data.candidates;
             state.queryText = data.candidates[0];
@@ -2617,12 +2665,7 @@ canvas#writeCanvas {
             state.ocrWords = [];
             renderWords();
             try {
-              const res = await fetch("api/ocr", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ image: dataUrl, lang: state.ocrLang })
-              });
-              const data = await res.json();
+              const data = await clientOcr(dataUrl, state.ocrLang);
               if (data.ok && Array.isArray(data.words) && data.words.length) {
                 state.ocrWords = data.words;
                 state.ocrText = data.text || "";
