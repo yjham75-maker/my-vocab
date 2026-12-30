@@ -2177,7 +2177,50 @@ canvas#writeCanvas {
   const STARTER_WORDS = STARTER_IDS.map(w => {
     const d = DICT.find(x => x.w === w);
     return d ? { id: `seed_${d.w}`, w: d.w, pos: d.pos, ph: d.ph, m: d.m, ex: d.ex.map(e => ({ ...e })) } : null;
-  }).filter(Boolean);
+  }).filter(Boolean).concat([
+    {
+      id: "seed_sent_youve_got_to_go",
+      w: "You've got to go to school",
+      kind: "sentence",
+      pos: "문장",
+      ph: "",
+      m: "학교에 가야 해",
+      ex: [
+        {
+          en: "You've got to go to school, whether you like it or not.",
+          ko: "네가 좋아하든 아니든 학교에 가야 해.",
+          tag: "생활"
+        },
+        {
+          en: "have got to = have to (꼭 해야 한다)",
+          ko: "have got to는 have to와 같은 뜻으로, 꼭 해야 한다는 말이에요. 줄여서 you've got to라고 써요.",
+          tag: "포인트"
+        }
+      ],
+      createdAt: 1798649580000
+    },
+    {
+      id: "seed_sent_whether_you_like_it",
+      w: "whether you like it or not",
+      kind: "sentence",
+      pos: "문장",
+      ph: "",
+      m: "네가 좋아하든 아니든",
+      ex: [
+        {
+          en: "You've got to go to school, whether you like it or not.",
+          ko: "네가 좋아하든 아니든 학교에 가야 해.",
+          tag: "생활"
+        },
+        {
+          en: "whether A or not",
+          ko: "whether A or not은 \"A이든 아니든\"이라는 짝 표현이에요. like it의 it은 앞에 나온 \"학교에 가는 것\"을 가리켜요.",
+          tag: "포인트"
+        }
+      ],
+      createdAt: 1798649579000
+    }
+  ]);
 
   // --- Storage (one key per word & per memorized flag) ---
   function lsGet(k, fb = null) {
