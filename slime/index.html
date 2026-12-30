@@ -2135,11 +2135,81 @@ canvas#writeCanvas {
     "수호자", "사제", "항해사", "무희", "현자", "왕자", "공주", "드래곤", "피닉스", "여제"
   ];
 
-  const CLASSIC_NAMES = {
-    1: "알 슬라임", 2: "아기 젤리", 3: "새싹 슬라임", 4: "네잎클로버", 5: "이슬 슬라임",
-    10: "민트 기사", 25: "별빛 요정", 50: "장미 공주", 75: "아쿠아 크리스탈", 100: "백일 마도사",
-    150: "하늘 천사", 200: "에메랄드 드래곤", 250: "벚꽃 신령", 300: "은하 오로라", 365: "영원한 우주 황제"
+  const HAT_LABEL = {
+    egg: "알", sprout: "새싹", beret: "베레모", headband: "머리띠", cap: "모자",
+    leaf2: "클로버", dew: "이슬", flower: "꽃잎", catears: "고양이", bandana: "두건",
+    hat: "마법모", helmet: "기사", ribbon: "리본", pirate: "해적", hatstar: "별마도사",
+    crown1: "왕관", moon: "달빛", sun: "태양", aurora: "오로라", horns: "드래곤",
+    helmetgold: "황금기사", halocrown: "천사왕", phoenix: "피닉스", viking: "바이킹",
+    super: "초월", emperor: "우주황제"
   };
+  const WEAPON_LABEL = {
+    none: "", stick: "나뭇가지", wand: "마법봉", dagger: "단검", sword: "검사",
+    staff: "지팡이", hammer: "해머", bow: "궁수", katana: "무사", trident: "삼지창",
+    goldsword: "황금검", scepter: "셉터"
+  };
+  const OFFHAND_LABEL = {
+    none: "", woodshield: "나무방패", ironshield: "철방패", goldshield: "황금방패",
+    book: "마법서", potion: "포션", orb: "오브", lantern: "랜턴"
+  };
+  const GLASSES_LABEL = {
+    none: "", round: "안경", sunglasses: "선글라스", monocle: "모노클",
+    heart: "하트안경", star: "별안경", visor: "바이저"
+  };
+
+  function getSlimeLoadout(safeLv) {
+    const HAT_POOL = safeLv <= 15
+      ? ["egg", "sprout", "beret", "headband", "cap", "leaf2", "dew", "flower"]
+      : safeLv <= 60
+      ? ["beret", "flower", "catears", "bandana", "hat", "helmet", "ribbon", "pirate"]
+      : safeLv <= 150
+      ? ["hatstar", "helmet", "pirate", "catears", "crown1", "moon", "sun", "aurora"]
+      : safeLv <= 260
+      ? ["horns", "helmetgold", "crown1", "hatstar", "halocrown", "phoenix", "moon", "viking"]
+      : ["halocrown", "crown1", "helmetgold", "horns", "super", "emperor", "phoenix"];
+    const hat = safeLv === 1 ? "egg" : (safeLv === MAX_STAGE ? "emperor" : HAT_POOL[(safeLv * 5) % HAT_POOL.length]);
+
+    const GLASSES_POOL = ["none", "round", "none", "sunglasses", "none", "monocle", "heart", "star", "visor"];
+    const glasses = safeLv <= 2 ? "none" : (safeLv === MAX_STAGE ? "star" : GLASSES_POOL[(safeLv * 3 + 1) % GLASSES_POOL.length]);
+
+    const WEAPON_POOL = safeLv <= 10
+      ? ["none", "stick", "wand", "dagger", "none"]
+      : safeLv <= 50
+      ? ["dagger", "wand", "sword", "staff", "hammer", "bow"]
+      : safeLv <= 150
+      ? ["sword", "staff", "katana", "trident", "wand", "hammer"]
+      : ["goldsword", "scepter", "trident", "katana", "staff", "sword"];
+    const weapon = safeLv === 1 ? "none" : (safeLv === MAX_STAGE ? "scepter" : WEAPON_POOL[(safeLv * 7) % WEAPON_POOL.length]);
+
+    const OFFHAND_POOL = safeLv <= 12
+      ? ["none", "woodshield", "potion", "none", "lantern"]
+      : safeLv <= 60
+      ? ["woodshield", "book", "potion", "orb", "lantern", "ironshield"]
+      : ["ironshield", "goldshield", "book", "orb", "lantern", "potion"];
+    const offhand = safeLv <= 2 ? "none" : (safeLv === MAX_STAGE ? "goldshield" : OFFHAND_POOL[(safeLv * 11) % OFFHAND_POOL.length]);
+
+    const showCape = safeLv >= 6 && (safeLv % 2 === 0 || safeLv >= 80);
+    return { hat, glasses, weapon, offhand, showCape };
+  }
+
+  function buildSlimeName(lv, lo) {
+    if (lv === 1) return "알 슬라임";
+    if (lv === MAX_STAGE) return "영원한 우주 황제";
+    const h = HAT_LABEL[lo.hat] || "";
+    const w = WEAPON_LABEL[lo.weapon] || "";
+    const g = GLASSES_LABEL[lo.glasses] || "";
+    const o = OFFHAND_LABEL[lo.offhand] || "";
+    if (w) {
+      if (g && !["기사", "황금기사", "우주황제", "천사왕", "드래곤", "피닉스"].includes(h)) {
+        return `${g} ${h} ${w}`;
+      }
+      return `${h} ${w}`.trim();
+    }
+    if (g && o) return `${g} ${o} ${h}`;
+    if (o) return `${h} ${o}`;
+    if (g) return `${g} ${h}`;
+    return `${h} 슬라임`.trim();
+  }
 
   function getChapterForLv(lv) {
     return DEX_CHAPTERS.findIndex(ch => lv >= ch.start && lv <= ch.end);
@@ -2159,17 +2229,22 @@ canvas#writeCanvas {
     const belly = hslToHex(hue + 10, Math.max(30, sat - 18), 90);
     const acc = lv === 1 ? "egg" : (lv === MAX_STAGE ? "emperor" : ch.accs[local % ch.accs.length]);
     const tier = Math.floor(chIdx);
-    const adj = STAGE_ADJ[(chIdx * 2 + Math.floor(local / 2)) % STAGE_ADJ.length];
-    const noun = STAGE_NOUN[(chIdx + local * 3) % STAGE_NOUN.length];
-    const name = CLASSIC_NAMES[lv] || `${adj} ${noun}`;
+    const loadout = getSlimeLoadout(lv);
+    const name = buildSlimeName(lv, loadout);
+    const descParts = [
+      loadout.hat && HAT_LABEL[loadout.hat] ? `${HAT_LABEL[loadout.hat]} 착용` : "",
+      loadout.weapon && WEAPON_LABEL[loadout.weapon] ? `${WEAPON_LABEL[loadout.weapon]}` : "",
+      loadout.offhand && OFFHAND_LABEL[loadout.offhand] ? `${OFFHAND_LABEL[loadout.offhand]}` : "",
+      loadout.glasses && GLASSES_LABEL[loadout.glasses] ? `${GLASSES_LABEL[loadout.glasses]}` : ""
+    ].filter(Boolean);
     const desc = lv === 1
       ? "첫 5단어를 외워 알을 깨워 보세요!"
       : lv === MAX_STAGE
         ? "365레벨 최종 진화! 1,820단어를 정복한 전설 👑"
         : (lv % 50 === 0
-          ? `${(lv - 1) * WORDS_PER_STAGE}단어 달성! 눈부신 기념 진화예요!`
-          : ch.desc);
-    return { lv, name, color, color2, belly, acc, aura: Math.min(5, Math.floor(lv / 65)), tier, chIdx, desc };
+          ? `${(lv - 1) * WORDS_PER_STAGE}단어 달성! ${descParts.join(" · ")}`
+          : descParts.join(" · ") || ch.desc);
+    return { lv, name, color, color2, belly, acc, aura: Math.min(5, Math.floor(lv / 65)), tier, chIdx, desc, loadout };
   });
 
   // Clean, generic starter words (shown in memory until user edits/deletes; never written on load)
@@ -2296,38 +2371,8 @@ canvas#writeCanvas {
     const accent = hslToHex((safeLv * 37) % 360, 82, 65);
     const accent2 = hslToHex((safeLv * 67 + 120) % 360, 78, 58);
 
-    // Deterministic RPG loadout per level (diverse & progressively cooler!)
-    const HAT_POOL = safeLv <= 15
-      ? ["egg", "sprout", "beret", "headband", "cap", "leaf2", "dew", "flower"]
-      : safeLv <= 60
-      ? ["beret", "flower", "catears", "bandana", "hat", "helmet", "ribbon", "pirate"]
-      : safeLv <= 150
-      ? ["hatstar", "helmet", "pirate", "catears", "crown1", "moon", "sun", "aurora"]
-      : safeLv <= 260
-      ? ["horns", "helmetgold", "crown1", "hatstar", "halocrown", "phoenix", "moon", "viking"]
-      : ["halocrown", "crown1", "helmetgold", "horns", "super", "emperor", "phoenix"];
-    const hat = safeLv === 1 ? "egg" : (safeLv === MAX_STAGE ? "emperor" : HAT_POOL[(safeLv * 5) % HAT_POOL.length]);
-
-    const GLASSES_POOL = ["none", "round", "none", "sunglasses", "none", "monocle", "heart", "star", "visor"];
-    const glasses = safeLv <= 2 ? "none" : (safeLv === MAX_STAGE ? "star" : GLASSES_POOL[(safeLv * 3 + 1) % GLASSES_POOL.length]);
-
-    const WEAPON_POOL = safeLv <= 10
-      ? ["none", "stick", "wand", "dagger", "none"]
-      : safeLv <= 50
-      ? ["dagger", "wand", "sword", "staff", "hammer", "bow"]
-      : safeLv <= 150
-      ? ["sword", "staff", "katana", "trident", "wand", "hammer"]
-      : ["goldsword", "scepter", "trident", "katana", "staff", "sword"];
-    const weapon = safeLv === 1 ? "none" : (safeLv === MAX_STAGE ? "scepter" : WEAPON_POOL[(safeLv * 7) % WEAPON_POOL.length]);
-
-    const OFFHAND_POOL = safeLv <= 12
-      ? ["none", "woodshield", "potion", "none", "lantern"]
-      : safeLv <= 60
-      ? ["woodshield", "book", "potion", "orb", "lantern", "ironshield"]
-      : ["ironshield", "goldshield", "book", "orb", "lantern", "potion"];
-    const offhand = safeLv <= 2 ? "none" : (safeLv === MAX_STAGE ? "goldshield" : OFFHAND_POOL[(safeLv * 11) % OFFHAND_POOL.length]);
-
-    const showCape = safeLv >= 6 && (safeLv % 2 === 0 || safeLv >= 80);
+    // Deterministic RPG loadout shared with STAGES names & descriptions
+    const { hat, glasses, weapon, offhand, showCape } = s.loadout || getSlimeLoadout(safeLv);
     const capeColor = safeLv >= 240 ? "#b8293d" : safeLv >= 140 ? "#5b3ec9" : accent2;
 
     const defs = `
