@@ -3175,6 +3175,7 @@ canvas#writeCanvas {
                   <div class="wl-ex-head">
                     <span class="wl-ex-tag">${esc(ex.tag || "예문")}${exList.length > 1 ? ` · ${exIdx + 1}/${exList.length}` : ""}</span>
                     <div class="wl-ex-ctrls">
+                      <button type="button" data-cex-copy="${esc(ex.en)}" aria-label="예문 복사" title="영어 예문 복사">📋</button>
                       <button type="button" data-cex-play="${esc(ex.en)}" aria-label="예문 듣기">🔊</button>
                       ${exList.length > 1 ? `
                         <button type="button" data-cex-prev="${esc(w.id)}" aria-label="이전 예문">‹</button>
@@ -3708,6 +3709,37 @@ canvas#writeCanvas {
     });
     el.querySelectorAll("[data-wplay]").forEach(b => {
       b.addEventListener("click", () => speakRepeat(b.dataset.wplay, 1, 0.92));
+    });
+    el.querySelectorAll("[data-cex-copy]").forEach(b => {
+      b.addEventListener("click", async () => {
+        const text = b.dataset.cexCopy || "";
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {}
+        }
+        if (!ok) {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+          } catch (_) {}
+        }
+        if (ok) {
+          const prev = b.textContent;
+          b.textContent = "✓";
+          toast("예문을 복사했어요!");
+          setTimeout(() => { b.textContent = prev; }, 1200);
+        } else {
+          toast("복사에 실패했어요. 길게 눌러 복사해 주세요");
+        }
+      });
     });
     el.querySelectorAll("[data-cex-play]").forEach(b => {
       b.addEventListener("click", () => speakRepeat(b.dataset.cexPlay, 1, 0.92));
