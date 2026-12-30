@@ -3071,10 +3071,9 @@ canvas#writeCanvas {
         </div>
         ${modeTabsHtml}
         ${inputPaneHtml}
-        <div id="suggestBox"></div>
 
-        <details id="customAddDetails" style="margin-top:12px;">
-          <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-muted);padding:4px 0;">단어·숙어·문장 직접 추가하기</summary>
+        <details id="customAddDetails" style="margin-top:10px;border-radius:12px;background:#FAF9FF;border:1px solid #EAE6FA;padding:6px 10px;">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--accent);padding:3px 0;">단어·숙어·문장 직접 추가하기</summary>
           <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
             <button class="btn sm ${state.customKind === "auto" ? "active" : ""}" data-ckind="auto">자동</button>
             <button class="btn sm ${state.customKind === "word" ? "active" : ""}" data-ckind="word">단어</button>
@@ -3089,10 +3088,12 @@ canvas#writeCanvas {
             <input class="input" id="custExEn" type="text" placeholder="추가 생활영어 예문 (선택)">
             <input class="input" id="custExKo" type="text" placeholder="예문 해석 (선택)">
           </div>
-          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+          <div style="display:flex;gap:8px;margin-top:8px;margin-bottom:4px;flex-wrap:wrap;align-items:center;">
             <button class="btn primary" id="saveCustomBtn">단어장에 저장</button>
           </div>
         </details>
+
+        <div id="suggestBox"></div>
         <p class="muted" style="margin:8px 0 0;">온라인 사전·번역·실시간 음성으로 단어·숙어·문장 전체를 바로 찾아 저장할 수 있어요.</p>
       </div>
 
