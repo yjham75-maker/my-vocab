@@ -3588,10 +3588,15 @@ canvas#writeCanvas {
           <div class="battle-side">
             <span class="battle-badge boss">Lv.${boss.lv} · ${esc(boss.name)}</span>
             <div class="battle-slime ${state.gameSolved ? "boss-defeat" : ""}" id="bossSlimeBox">
-              ${slimeSvg(boss.lv, 118)}
+              ${slimeSvg(boss.lv, 112)}
             </div>
             <div class="hp-wrap"><div class="hp-fill" style="width:${hpPct}%;"></div></div>
             <div class="hp-text">${state.gameSolved ? "격파 완료!" : `HP ${curHp} / ${maxHp}`}</div>
+          </div>
+          <div class="game-slots" style="position:relative;z-index:2;margin-top:8px;margin-bottom:2px;gap:5px;">
+            ${state.gameSlots.map((sl, i) => `
+              <span class="g-slot ${sl.filled ? "filled" : ""} ${state.gameWrongIdx === i ? "wrong" : ""}" style="background:rgba(255,255,255,0.9);width:29px;height:34px;font-size:16px;">${esc(sl.filled)}</span>
+            `).join("")}
           </div>
         </div>
 
@@ -3601,25 +3606,19 @@ canvas#writeCanvas {
             : `최종 365레벨 보스 도전 중!`}
         </div>
 
-        <div style="font-size:20px;font-weight:800;margin-top:8px;color:var(--ink);">${esc(w.m)}</div>
+        <div style="font-size:20px;font-weight:800;margin-top:6px;color:var(--ink);">${esc(w.m)}</div>
         ${w.pos ? `<div class="muted">${esc(w.pos)} · ${state.gameSlots.length}글자</div>` : ""}
 
-        <div class="game-slots" style="margin-top:10px;">
-          ${state.gameSlots.map((sl, i) => `
-            <span class="g-slot ${sl.filled ? "filled" : ""} ${state.gameWrongIdx === i ? "wrong" : ""}">${esc(sl.filled)}</span>
-          `).join("")}
-        </div>
-
-        <div class="tile-grid-25">
-          ${state.gameTiles.map(t => `
-            <button class="letter-tile ${t.used ? "used" : ""} ${state.gameWrongTileId === t.id ? "tile-shake" : ""}" data-tile="${t.id}">${esc(t.ch)}</button>
-          `).join("")}
-        </div>
-
-        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
           <button class="btn sm" id="gHintBtn" ${state.gameSolved ? "disabled" : ""}>💡 힌트</button>
           <button class="btn sm" id="gPlayBtn">🔊 발음</button>
           <button class="btn primary sm" id="gNextBtn">${state.gameSolved ? "⚔️ 다음 문제 ›" : "문제 바꾸기"}</button>
+        </div>
+
+        <div class="tile-grid-25" style="margin-top:12px;margin-bottom:6px;">
+          ${state.gameTiles.map(t => `
+            <button class="letter-tile ${t.used ? "used" : ""} ${state.gameWrongTileId === t.id ? "tile-shake" : ""}" data-tile="${t.id}">${esc(t.ch)}</button>
+          `).join("")}
         </div>
 
         ${state.gameSolved ? `
