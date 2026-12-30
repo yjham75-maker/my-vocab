@@ -1870,14 +1870,27 @@ canvas#writeCanvas {
     return k === "sentence" ? "문장" : k === "idiom" ? "숙어" : "단어";
   }
 
-  // Accurate IPA-to-Korean Hangul reading (tested on period->피리어드, repository->리파저토리, assessment->어세스먼트)
+  // Accurate IPA-to-Korean Hangul reading (strips combining accents like ì/é/ǽ from Naver Dictionary)
   function ipaToKorean(raw) {
     const s = String(raw || "").trim();
     if (!s || /[가-힣]/.test(s)) return "";
-    let ipa = s.split(/[;,/]/)[0].replace(/[ˈˌːˑ()[\]\s│|]/g, "").toLowerCase();
+    let ipa = s.split(/[;,/]/)[0]
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .normalize("NFC")
+      .replace(/[ˈˌːˑ()[\]\s│|.·]/g, "")
+      .toLowerCase();
+
+    // Smooth common English endings for natural Korean reading
+    ipa = ipa
+      .replace(/ʃən$/g, "ʃʌn")
+      .replace(/ʒən$/g, "ʒʌn")
+      .replace(/tʃən$/g, "tʃʌn")
+      .replace(/([bptdkgɡnfvszʃʒ])l$/g, "$1əl")
+      .replace(/([bptdkgɡnfvszʃʒ])l([sz])/g, "$1əl$2");
 
     const tokens = [];
-    const digs = new Set(["tʃ","dʒ","eɪ","aɪ","oʊ","əʊ","aʊ","ɔɪ","ɪə","eə","ʊə"]);
+    const digs = new Set(["tʃ","dʒ","eɪ","aɪ","oʊ","əʊ","aʊ","ɔɪ","ɪə","eə","ʊə","ei","ai","ou","au","oi"]);
     let i = 0;
     while (i < ipa.length) {
       const two = ipa.slice(i, i + 2);
@@ -1887,9 +1900,10 @@ canvas#writeCanvas {
 
     const CHO = { g:0, ɡ:0, k:15, d:3, t:16, b:7, p:17, s:9, ʃ:9, z:12, ʒ:12, dʒ:12, tʃ:14, h:18, m:6, n:2, r:5, ɹ:5, ɾ:5, l:5, f:17, v:7, θ:9, ð:3, w:11, j:11, ŋ:11 };
     const VMAP = {
-      a:[0], ɑ:[0], ʌ:[4], ə:[4], ɜ:[4], ɛ:[5], e:[5], æ:[1],
+      a:[0], ɑ:[0], ʌ:[4], ə:[4], ɜ:[4], ɚ:[4], ɝ:[4], ɛ:[5], e:[5], æ:[1],
       i:[20], ɪ:[20], o:[8], ɒ:[8], ɔ:[8], u:[13], ʊ:[13],
       eɪ:[5,20], aɪ:[0,20], oʊ:[8,13], əʊ:[8,13], aʊ:[0,13], ɔɪ:[8,20],
+      ei:[5,20], ai:[0,20], ou:[8,13], au:[0,13], oi:[8,20],
       ɪə:[20,4], eə:[5,4], ʊə:[13,4]
     };
     const JONG_OK = { m:16, n:4, ŋ:21, l:8 };
@@ -1901,6 +1915,7 @@ canvas#writeCanvas {
     };
     const mk = (c, j, jong = 0) => String.fromCharCode(0xAC00 + (c * 21 + j) * 28 + jong);
     const isV = t => VMAP[t] !== undefined;
+    const isR = t => t === "r" || t === "ɹ" || t === "ɾ";
 
     let out = "";
     const n = tokens.length;
@@ -1910,9 +1925,14 @@ canvas#writeCanvas {
         const seq = VMAP[t];
         for (let q = 0; q < seq.length; q++) {
           let jong = 0;
-          if (q === seq.length - 1 && k + 1 < n && !isV(tokens[k + 1]) && JONG_OK[tokens[k + 1]] !== undefined && (k + 2 >= n || !isV(tokens[k + 2]))) {
-            jong = JONG_OK[tokens[k + 1]];
-            k += 1;
+          if (q === seq.length - 1) {
+            while (k + 1 < n && isR(tokens[k + 1]) && (k + 2 >= n || !isV(tokens[k + 2]))) {
+              k += 1;
+            }
+            if (k + 1 < n && !isV(tokens[k + 1]) && JONG_OK[tokens[k + 1]] !== undefined && (k + 2 >= n || !isV(tokens[k + 2]))) {
+              jong = JONG_OK[tokens[k + 1]];
+              k += 1;
+            }
           }
           out += mk(11, seq[q], jong);
         }
@@ -1937,19 +1957,31 @@ canvas#writeCanvas {
           else if (nxt === "o" || nxt === "ɔ") firstJ = 8;
         } else if ((t === "dʒ" || t === "ʃ" || t === "tʃ") && (nxt === "u" || nxt === "ʊ")) {
           firstJ = 17;
+        } else if ((t === "ʃ" || t === "ʒ" || t === "tʃ" || t === "dʒ") && (nxt === "ə" || nxt === "ʌ")) {
+          firstJ = 6;
         }
         let jong = 0;
         let used = 2;
-        if (seq.length === 1 && k + 2 < n && !isV(tokens[k + 2]) && JONG_OK[tokens[k + 2]] !== undefined && (k + 3 >= n || !isV(tokens[k + 3]))) {
-          jong = JONG_OK[tokens[k + 2]];
-          used = 3;
+        if (seq.length === 1) {
+          while (k + used < n && isR(tokens[k + used]) && (k + used + 1 >= n || !isV(tokens[k + used + 1]))) {
+            used += 1;
+          }
+          if (k + used < n && !isV(tokens[k + used]) && JONG_OK[tokens[k + used]] !== undefined && (k + used + 1 >= n || !isV(tokens[k + used + 1]))) {
+            jong = JONG_OK[tokens[k + used]];
+            used += 1;
+          }
         }
         out += mk(cho, firstJ, jong);
         for (let q = 1; q < seq.length; q++) {
           let j2 = 0;
-          if (q === seq.length - 1 && k + 1 + q < n && !isV(tokens[k + 1 + q]) && JONG_OK[tokens[k + 1 + q]] !== undefined && (k + 2 + q >= n || !isV(tokens[k + 2 + q]))) {
-            j2 = JONG_OK[tokens[k + 1 + q]];
-            used += 1;
+          if (q === seq.length - 1) {
+            while (k + used < n && isR(tokens[k + used]) && (k + used + 1 >= n || !isV(tokens[k + used + 1]))) {
+              used += 1;
+            }
+            if (k + used < n && !isV(tokens[k + used]) && JONG_OK[tokens[k + used]] !== undefined && (k + used + 1 >= n || !isV(tokens[k + used + 1]))) {
+              j2 = JONG_OK[tokens[k + used]];
+              used += 1;
+            }
           }
           out += mk(11, seq[q], j2);
         }
@@ -2020,10 +2052,10 @@ canvas#writeCanvas {
     let inputPaneHtml = "";
     if (state.addInputMode === "type") {
       inputPaneHtml = `
-        <div style="display:flex;gap:8px;">
-          <input class="input" id="smartQuery" type="text" placeholder="단어·숙어·문장 입력 (예: break a leg, How have you been?)" value="${esc(state.queryText)}">
-          <button class="btn primary sm" id="liveSearchBtn" style="min-height:44px;white-space:nowrap;">실시간 검색</button>
-          ${state.queryText ? `<button class="btn sm" id="clearQuery" style="min-height:44px;">지우기</button>` : ""}
+        <div style="display:flex;gap:8px;align-items:stretch;">
+          <input class="input" id="smartQuery" type="text" style="flex:1;min-width:0;" placeholder="단어·숙어·문장 입력 (예: break a leg)" value="${esc(state.queryText)}">
+          <button class="btn primary sm" id="liveSearchBtn" style="min-height:44px;padding:0 14px;flex-shrink:0;white-space:nowrap;">검색</button>
+          ${state.queryText ? `<button class="btn sm" id="clearQuery" style="min-height:44px;padding:0 10px;flex-shrink:0;white-space:nowrap;">지우기</button>` : ""}
         </div>`;
     } else if (state.addInputMode === "pad") {
       inputPaneHtml = `
@@ -2239,7 +2271,7 @@ canvas#writeCanvas {
       }
       const list = getDisplaySuggestions();
       if (!list.length) {
-        const msg = state.liveError || `내장 사전엔 없어요. 오른쪽 "실시간 검색"을 눌러 온라인 사전에서 바로 찾아보세요!`;
+        const msg = state.liveError || `내장 사전엔 없어요. 오른쪽 "검색"을 눌러 온라인 사전에서 바로 찾아보세요!`;
         box.innerHTML = `<div class="muted" style="margin-top:8px;">${esc(msg)}</div>`;
         return;
       }
