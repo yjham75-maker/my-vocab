@@ -1750,22 +1750,55 @@ canvas#writeCanvas {
     return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  // --- Slime 365-stage progressive SVG generator ---
+  // --- Slime 365-stage RPG gear SVG generator (hats, glasses, swords, shields, wands, capes) ---
   let svSvgUid = 0;
   function slimeSvg(lv, size = 152) {
     const safeLv = Math.max(1, Math.min(MAX_STAGE, lv));
     const s = STAGES[safeLv - 1];
-    const p = (safeLv - 1) / (MAX_STAGE - 1); // 0.0 ~ 1.0
+    const p = (safeLv - 1) / (MAX_STAGE - 1);
     const uid = `sg${safeLv}_${(++svSvgUid) % 9999}`;
     const c = s.color;
     const c2 = s.color2 || c;
     const b = s.belly;
     const gold = "#ffd85a";
-    const goldDeep = "#d99216";
-    const accent = hslToHex((safeLv * 37) % 360, 82, 68);
-    const acc = s.acc || "shine";
+    const goldDeep = "#c98512";
+    const accent = hslToHex((safeLv * 37) % 360, 82, 65);
+    const accent2 = hslToHex((safeLv * 67 + 120) % 360, 78, 58);
 
-    // Gradients (gives every slime a glossy jewel/aurora body as it evolves)
+    // Deterministic RPG loadout per level (diverse & progressively cooler!)
+    const HAT_POOL = safeLv <= 15
+      ? ["egg", "sprout", "beret", "headband", "cap", "leaf2", "dew", "flower"]
+      : safeLv <= 60
+      ? ["beret", "flower", "catears", "bandana", "hat", "helmet", "ribbon", "pirate"]
+      : safeLv <= 150
+      ? ["hatstar", "helmet", "pirate", "catears", "crown1", "moon", "sun", "aurora"]
+      : safeLv <= 260
+      ? ["horns", "helmetgold", "crown1", "hatstar", "halocrown", "phoenix", "moon", "viking"]
+      : ["halocrown", "crown1", "helmetgold", "horns", "super", "emperor", "phoenix"];
+    const hat = safeLv === 1 ? "egg" : (safeLv === MAX_STAGE ? "emperor" : HAT_POOL[(safeLv * 5) % HAT_POOL.length]);
+
+    const GLASSES_POOL = ["none", "round", "none", "sunglasses", "none", "monocle", "heart", "star", "visor"];
+    const glasses = safeLv <= 2 ? "none" : (safeLv === MAX_STAGE ? "star" : GLASSES_POOL[(safeLv * 3 + 1) % GLASSES_POOL.length]);
+
+    const WEAPON_POOL = safeLv <= 10
+      ? ["none", "stick", "wand", "dagger", "none"]
+      : safeLv <= 50
+      ? ["dagger", "wand", "sword", "staff", "hammer", "bow"]
+      : safeLv <= 150
+      ? ["sword", "staff", "katana", "trident", "wand", "hammer"]
+      : ["goldsword", "scepter", "trident", "katana", "staff", "sword"];
+    const weapon = safeLv === 1 ? "none" : (safeLv === MAX_STAGE ? "scepter" : WEAPON_POOL[(safeLv * 7) % WEAPON_POOL.length]);
+
+    const OFFHAND_POOL = safeLv <= 12
+      ? ["none", "woodshield", "potion", "none", "lantern"]
+      : safeLv <= 60
+      ? ["woodshield", "book", "potion", "orb", "lantern", "ironshield"]
+      : ["ironshield", "goldshield", "book", "orb", "lantern", "potion"];
+    const offhand = safeLv <= 2 ? "none" : (safeLv === MAX_STAGE ? "goldshield" : OFFHAND_POOL[(safeLv * 11) % OFFHAND_POOL.length]);
+
+    const showCape = safeLv >= 6 && (safeLv % 2 === 0 || safeLv >= 80);
+    const capeColor = safeLv >= 240 ? "#b8293d" : safeLv >= 140 ? "#5b3ec9" : accent2;
+
     const defs = `
       <defs>
         <linearGradient id="${uid}_body" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -1780,164 +1813,189 @@ canvas#writeCanvas {
         </radialGradient>
         <linearGradient id="${uid}_wing" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="50%" stop-color="${safeLv >= 210 ? "#fff0be" : b}"/>
+          <stop offset="55%" stop-color="${safeLv >= 210 ? "#fff0be" : b}"/>
           <stop offset="100%" stop-color="${safeLv >= 300 ? "#f7b2e6" : c2}"/>
         </linearGradient>
       </defs>`;
 
-    // 1. Background aura glow (grows smoothly from Lv.1 to Lv.365)
-    const bgGlow = safeLv >= 2
-      ? `<circle cx="75" cy="78" r="${(44 + p * 27).toFixed(1)}" fill="url(#${uid}_aura)"/>`
-      : "";
-
-    // 2. Mandala / magic halo rings (more layers & golden geometry at high tiers)
-    let rings = "";
-    const ringCount = Math.min(4, Math.floor(safeLv / 55));
+    // 1. Background glow + magic rings + orbits
+    let bg = safeLv >= 2 ? `<circle cx="75" cy="78" r="${(44 + p * 26).toFixed(1)}" fill="url(#${uid}_aura)"/>` : "";
+    const ringCount = Math.min(3, Math.floor(safeLv / 70));
     for (let i = 0; i < ringCount; i++) {
-      const rr = 46 + i * 7.5;
-      const strokeC = i % 2 === 0 ? c2 : gold;
-      rings += `<circle cx="75" cy="78" r="${rr.toFixed(1)}" fill="none" stroke="${strokeC}" stroke-width="${(1.1 + i * 0.35).toFixed(1)}" stroke-dasharray="${i === 0 ? "none" : "4 4"}" opacity="${(0.24 + i * 0.08).toFixed(2)}"/>`;
+      const rr = 48 + i * 7;
+      bg += `<circle cx="75" cy="78" r="${rr}" fill="none" stroke="${i % 2 === 0 ? c2 : gold}" stroke-width="1.3" stroke-dasharray="${i === 0 ? "none" : "4 4"}" opacity="0.28"/>`;
     }
-    if (safeLv >= 270) {
-      let rays = "";
-      const rayN = safeLv >= 330 ? 12 : 8;
-      for (let i = 0; i < rayN; i++) {
-        const ang = (i * 360 / rayN) + (safeLv % 15);
-        rays += `<line x1="75" y1="10" x2="75" y2="24" stroke="${i % 2 === 0 ? gold : "#ffffff"}" stroke-width="2" stroke-linecap="round" opacity="0.7" transform="rotate(${ang} 75 78)"/>`;
-      }
-      rings += rays;
-    }
-
-    // 3. Orbital rings (progressive single -> double -> triple cosmic rings)
-    let orbits = "";
     if (safeLv >= 45) {
-      orbits += `<ellipse cx="75" cy="86" rx="58" ry="14" fill="none" stroke="${safeLv >= 150 ? gold : c2}" stroke-width="${safeLv >= 220 ? 2.4 : 1.7}" stroke-dasharray="${safeLv >= 120 ? "none" : "6 4"}" opacity="0.72"/>`;
+      bg += `<ellipse cx="75" cy="92" rx="60" ry="13" fill="none" stroke="${safeLv >= 150 ? gold : c2}" stroke-width="1.8" stroke-dasharray="${safeLv >= 120 ? "none" : "6 4"}" opacity="0.65"/>`;
     }
-    if (safeLv >= 150) {
-      orbits += `<ellipse cx="75" cy="82" rx="64" ry="19" fill="none" stroke="#9de8ff" stroke-width="1.9" stroke-dasharray="5 4" opacity="0.75" transform="rotate(-14 75 82)"/>`;
-    }
-    if (safeLv >= 250) {
-      orbits += `<ellipse cx="75" cy="82" rx="66" ry="21" fill="none" stroke="#ffc6ec" stroke-width="1.8" stroke-dasharray="4 5" opacity="0.8" transform="rotate(15 75 82)"/>`;
+    if (safeLv >= 180) {
+      bg += `<ellipse cx="75" cy="84" rx="66" ry="18" fill="none" stroke="#9de8ff" stroke-width="1.7" stroke-dasharray="5 4" opacity="0.7" transform="rotate(-12 75 84)"/>`;
     }
 
-    // 4. Progressive wings (fairy -> angel -> iridescent dual -> golden seraph)
-    let backWings = "";
-    if (safeLv >= 25 && safeLv < 90) {
-      backWings = `<path d="M28 84 C12 70 14 54 30 64 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.5" opacity="0.95"/><path d="M122 84 C138 70 136 54 120 64 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.5" opacity="0.95"/>`;
-    } else if (safeLv >= 90 && safeLv < 190) {
-      backWings = `<path d="M26 84 C2 58 6 34 30 50 C20 56 26 70 34 74 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.9"/><path d="M124 84 C148 58 144 34 120 50 C130 56 124 70 116 74 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.9"/>`;
-    } else if (safeLv >= 190 && safeLv < 300) {
-      backWings = `<path d="M26 88 C-4 54 4 20 32 42 C18 48 24 64 36 74 Z" fill="url(#${uid}_wing)" stroke="${goldDeep}" stroke-width="2"/><path d="M124 88 C154 54 146 20 118 42 C132 48 126 64 114 74 Z" fill="url(#${uid}_wing)" stroke="${goldDeep}" stroke-width="2"/>`;
-      backWings += `<path d="M30 94 C8 80 10 62 28 72 Z" fill="#ffffff" opacity="0.9"/><path d="M120 94 C142 80 140 62 122 72 Z" fill="#ffffff" opacity="0.9"/>`;
-    } else if (safeLv >= 300) {
-      backWings = `<path d="M25 88 C-8 50 0 14 34 38 C16 44 22 64 36 74 Z" fill="url(#${uid}_wing)" stroke="${gold}" stroke-width="2.4"/><path d="M125 88 C158 50 150 14 116 38 C134 44 128 64 114 74 Z" fill="url(#${uid}_wing)" stroke="${gold}" stroke-width="2.4"/>`;
-      backWings += `<path d="M28 96 C2 82 4 56 30 68 Z" fill="#ffe6f6" stroke="${gold}" stroke-width="1.4" opacity="0.92"/><path d="M122 96 C148 82 146 56 120 68 Z" fill="#ffe6f6" stroke="${gold}" stroke-width="1.4" opacity="0.92"/>`;
-    }
-
-    // 5. Headpiece accessory
-    let head = "";
-    if (acc === "egg") {
-      head = `<path d="M44 68 L54 58 L62 68 L74 56 L84 68 L94 60 L102 70" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>`;
-    } else if (acc === "sprout" || acc === "leaf2") {
-      head = `<path d="M75 36 Q75 18 75 15" stroke="#2f8f5b" stroke-width="4" stroke-linecap="round"/><path d="M75 21 Q59 10 55 21 Q66 27 75 21" fill="#46b879"/><path d="M75 19 Q91 9 95 19 Q84 25 75 19" fill="#63cf92"/>`;
-      if (acc === "leaf2") head += `<path d="M75 16 Q64 4 72 4 Q78 8 75 16" fill="#2f8f5b"/>`;
-    } else if (acc === "dew" || acc === "bubble") {
-      head = `<path d="M75 8 C84 20 86 29 75 33 C64 29 66 20 75 8 Z" fill="#8ce0ff"/>`;
-      if (acc === "bubble") head += `<circle cx="34" cy="48" r="7.5" fill="#b7ebff" opacity="0.82"/><circle cx="116" cy="42" r="5.5" fill="#b7ebff" opacity="0.82"/>`;
-    } else if (acc === "cloud") {
-      head = `<circle cx="48" cy="40" r="10.5" fill="#ffffff" opacity="0.92"/><circle cx="102" cy="42" r="9.5" fill="#ffffff" opacity="0.92"/>`;
-    } else if (acc === "ribbon") {
-      head = `<path d="M75 36 L54 22 Q50 32 58 39 Z" fill="${accent}"/><path d="M75 36 L96 22 Q100 32 92 39 Z" fill="${accent}"/><circle cx="75" cy="35" r="5" fill="${gold}"/>`;
-    } else if (acc === "star") {
-      head = `<polygon points="75,7 79,19 92,19 82,26 85,38 75,31 65,38 68,26 58,19 71,19" fill="${gold}" stroke="#fff" stroke-width="1"/>`;
-    } else if (acc === "feather") {
-      head = `<path d="M52 38 Q42 10 66 8 Q68 24 52 38 Z" fill="#ffffff" stroke="${c}" stroke-width="2"/><path d="M98 38 Q108 10 84 8 Q82 24 98 38 Z" fill="#ffffff" stroke="${c}" stroke-width="2"/>`;
-    } else if (acc === "flower" || acc === "flowerwings") {
-      head = `<circle cx="54" cy="40" r="7" fill="${accent}"/><circle cx="75" cy="34" r="9" fill="#ffffff"/><circle cx="75" cy="34" r="4" fill="${gold}"/><circle cx="96" cy="40" r="7" fill="${accent}"/>`;
-    } else if (acc === "heart") {
-      head = `<path d="M75 34 C66 26 58 16 66 10 C71 6 75 12 75 15 C75 12 79 6 84 10 C92 16 84 26 75 34 Z" fill="#ff748c"/>`;
-    } else if (acc === "hat" || acc === "hatstar") {
-      head = `<ellipse cx="75" cy="42" rx="34" ry="8" fill="#4f3296"/><path d="M52 41 L75 6 L98 41 Z" fill="#7650c7"/><circle cx="75" cy="24" r="4.5" fill="${gold}"/>`;
-      if (acc === "hatstar") head += `<circle cx="33" cy="34" r="4" fill="${gold}"/><circle cx="117" cy="34" r="4" fill="${gold}"/>`;
-    } else if (acc === "crystal") {
-      head = `<polygon points="75,6 88,24 75,39 62,24" fill="#b7faff" stroke="${c}" stroke-width="2"/>`;
-    } else if (acc === "wings" || acc === "wingshalo") {
-      head = `<ellipse cx="75" cy="18" rx="24" ry="6" fill="none" stroke="${gold}" stroke-width="3.6" opacity="${acc === "wingshalo" ? 0.95 : 0.45}"/>`;
-    } else if (acc === "moon") {
-      head = `<ellipse cx="75" cy="19" rx="27" ry="6.5" fill="none" stroke="${gold}" stroke-width="3.4" opacity="0.9"/><path d="M114 25 A10 10 0 1 0 122 41 A8 8 0 1 1 114 25 Z" fill="#ffe68c"/>`;
-    } else if (acc === "orbit" || acc === "orbitstar") {
-      head = `<polygon points="75,6 79,18 92,18 82,25 85,37 75,30 65,37 68,25 58,18 71,18" fill="${gold}" stroke="#fff" stroke-width="1"/>`;
-    } else if (acc === "horns") {
-      head = `<path d="M46 46 L34 17 L56 38 Z" fill="#ffe08a" stroke="${goldDeep}" stroke-width="2"/><path d="M104 46 L116 17 L94 38 Z" fill="#ffe08a" stroke="${goldDeep}" stroke-width="2"/>`;
-    } else if (acc === "sun") {
-      head = `<circle cx="75" cy="24" r="11" fill="${gold}"/><g stroke="#f5a623" stroke-width="2.8" stroke-linecap="round"><line x1="75" y1="5" x2="75" y2="10"/><line x1="57" y1="24" x2="61" y2="24"/><line x1="89" y1="24" x2="93" y2="24"/><line x1="62" y1="12" x2="65" y2="15"/><line x1="88" y1="12" x2="85" y2="15"/></g>`;
-    } else if (acc === "aurora") {
-      head = `<path d="M16 40 Q46 8 75 28 Q104 8 134 40" fill="none" stroke="#80ffe8" stroke-width="5.5" stroke-linecap="round" opacity="0.72"/><path d="M24 32 Q54 4 75 20 Q96 4 126 32" fill="none" stroke="#d0a4ff" stroke-width="4" stroke-linecap="round" opacity="0.68"/>`;
-    } else if (acc === "phoenix") {
-      head = `<path d="M75 4 L85 26 L75 35 L65 26 Z" fill="${gold}" stroke="#e0582a" stroke-width="1.6"/>`;
-    } else if (acc === "crown1" || acc === "halocrown" || acc === "super" || acc === "emperor") {
-      head = `<path d="M46 42 L50 18 L66 30 L75 9 L84 30 L100 18 L104 42 Z" fill="${gold}" stroke="${goldDeep}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="75" cy="26" r="4" fill="#ff5e7d"/><circle cx="58" cy="30" r="2.6" fill="#ffffff"/><circle cx="92" cy="30" r="2.6" fill="#ffffff"/>`;
-      if (acc === "halocrown" || acc === "super" || acc === "emperor") {
-        head += `<ellipse cx="75" cy="13" rx="34" ry="7.5" fill="none" stroke="#ffe999" stroke-width="3.2" opacity="0.95"/>`;
+    // 2. Cape / Mantle (behind slime)
+    let capeSvg = "";
+    if (showCape) {
+      capeSvg = `<path d="M40 72 Q22 102 18 122 Q50 116 75 124 Q100 116 132 122 Q128 102 110 72 Z" fill="${capeColor}" stroke="rgba(255,255,255,0.45)" stroke-width="1.4" opacity="0.92"/>`;
+      if (safeLv >= 100) {
+        capeSvg += `<path d="M22 118 Q50 112 75 120 Q100 112 128 118" fill="none" stroke="${gold}" stroke-width="2.6" stroke-linecap="round"/>`;
       }
     }
 
-    // 6. Escalating sparkles (1 star at Lv.2 -> 14 dazzling stars at Lv.365)
-    const starPts = [
-      [24, 34], [126, 36], [18, 66], [132, 68], [32, 18], [118, 20],
-      [14, 96], [136, 94], [48, 12], [102, 12], [10, 50], [140, 50],
-      [42, 114], [108, 114]
-    ];
-    const starCount = safeLv === 1 ? 0 : Math.min(starPts.length, 1 + Math.floor(safeLv / 26));
+    // 3. Wings (behind slime for mid/high tiers)
+    let wings = "";
+    if (safeLv >= 25 && safeLv < 90) {
+      wings = `<path d="M28 84 C12 70 14 54 30 64 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.4"/><path d="M122 84 C138 70 136 54 120 64 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.4"/>`;
+    } else if (safeLv >= 90 && safeLv < 200) {
+      wings = `<path d="M26 84 C2 58 6 34 30 50 C20 56 26 70 34 74 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.8"/><path d="M124 84 C148 58 144 34 120 50 C130 56 124 70 116 74 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.8"/>`;
+    } else if (safeLv >= 200) {
+      wings = `<path d="M25 88 C-6 50 2 16 32 40 C16 46 22 64 36 74 Z" fill="url(#${uid}_wing)" stroke="${gold}" stroke-width="2.1"/><path d="M125 88 C156 50 148 16 118 40 C134 46 128 64 114 74 Z" fill="url(#${uid}_wing)" stroke="${gold}" stroke-width="2.1"/>`;
+    }
+
+    // 4. Hat / Headgear
+    let hatSvg = "";
+    if (hat === "egg") {
+      hatSvg = `<path d="M44 68 L54 58 L62 68 L74 56 L84 68 L94 60 L102 70" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>`;
+    } else if (hat === "sprout" || hat === "leaf2") {
+      hatSvg = `<path d="M75 37 Q75 18 75 15" stroke="#2f8f5b" stroke-width="4" stroke-linecap="round"/><path d="M75 21 Q59 10 55 21 Q66 27 75 21" fill="#46b879"/><path d="M75 19 Q91 9 95 19 Q84 25 75 19" fill="#63cf92"/>`;
+      if (hat === "leaf2") hatSvg += `<path d="M75 16 Q64 4 72 4 Q78 8 75 16" fill="#2f8f5b"/>`;
+    } else if (hat === "dew") {
+      hatSvg = `<path d="M75 8 C84 20 86 29 75 33 C64 29 66 20 75 8 Z" fill="#8ce0ff"/>`;
+    } else if (hat === "beret") {
+      hatSvg = `<ellipse cx="72" cy="40" rx="31" ry="12" fill="${accent2}" stroke="#2f2a45" stroke-width="1.6" transform="rotate(-10 72 40)"/><circle cx="72" cy="27" r="4" fill="${gold}"/>`;
+    } else if (hat === "cap") {
+      hatSvg = `<path d="M42 46 Q46 24 75 24 Q104 24 108 46 Z" fill="${accent2}" stroke="#2f2a45" stroke-width="1.6"/><path d="M72 46 Q102 44 118 50 Q98 54 72 49 Z" fill="#2f2a45"/><circle cx="75" cy="23" r="3.5" fill="${gold}"/>`;
+    } else if (hat === "headband") {
+      hatSvg = `<path d="M32 54 Q75 40 118 54 L116 62 Q75 48 34 62 Z" fill="#ff5e6c" stroke="#9e1e2b" stroke-width="1.2"/><path d="M116 55 L132 46 L128 57 L136 62 L116 60 Z" fill="#ff5e6c"/>`;
+    } else if (hat === "bandana") {
+      hatSvg = `<path d="M36 48 Q75 30 114 48 L112 58 Q75 42 38 58 Z" fill="${accent}" stroke="#2f2a45" stroke-width="1.4"/><circle cx="75" cy="41" r="4.5" fill="#fff"/>`;
+    } else if (hat === "catears") {
+      hatSvg = `<path d="M40 50 L36 22 L60 40 Z" fill="${c}" stroke="#2f2a45" stroke-width="1.8" stroke-linejoin="round"/><path d="M43 46 L41 29 L55 40 Z" fill="#ffb3c6"/><path d="M110 50 L114 22 L90 40 Z" fill="${c}" stroke="#2f2a45" stroke-width="1.8" stroke-linejoin="round"/><path d="M107 46 L109 29 L95 40 Z" fill="#ffb3c6"/>`;
+    } else if (hat === "flower") {
+      hatSvg = `<circle cx="52" cy="40" r="7" fill="#ff8fab"/><circle cx="75" cy="34" r="9.5" fill="#ffffff" stroke="#eee" stroke-width="1"/><circle cx="75" cy="34" r="4.2" fill="${gold}"/><circle cx="98" cy="40" r="7" fill="#ff8fab"/>`;
+    } else if (hat === "ribbon") {
+      hatSvg = `<path d="M75 36 L52 20 Q47 32 56 39 Z" fill="#ff7aa2" stroke="#b5335c" stroke-width="1.2"/><path d="M75 36 L98 20 Q103 32 94 39 Z" fill="#ff7aa2" stroke="#b5335c" stroke-width="1.2"/><circle cx="75" cy="35" r="5.5" fill="${gold}"/>`;
+    } else if (hat === "hat" || hat === "hatstar") {
+      hatSvg = `<ellipse cx="75" cy="42" rx="36" ry="8.5" fill="#3f277a"/><path d="M50 41 L75 4 L100 41 Z" fill="#6c45c2" stroke="#3f277a" stroke-width="1.4"/><rect x="52" y="34" width="46" height="5" rx="2" fill="${gold}"/>`;
+      if (hat === "hatstar") hatSvg += `<polygon points="75,14 77.5,20 84,20 79,23.5 81,29.5 75,26 69,29.5 71,23.5 66,20 72.5,20" fill="${gold}"/>`;
+    } else if (hat === "pirate") {
+      hatSvg = `<path d="M30 48 Q48 16 75 26 Q102 16 120 48 Q75 38 30 48 Z" fill="#2c2b3d" stroke="#111" stroke-width="1.6"/><circle cx="75" cy="34" r="5.5" fill="#fff"/><path d="M68 41 L82 41" stroke="${gold}" stroke-width="2.2"/>`;
+    } else if (hat === "helmet" || hat === "helmetgold") {
+      const hmFill = hat === "helmetgold" ? gold : "#cfd8e3";
+      const hmStroke = hat === "helmetgold" ? goldDeep : "#5a6878";
+      hatSvg = `<path d="M36 56 Q38 22 75 20 Q112 22 114 56 Q75 46 36 56 Z" fill="${hmFill}" stroke="${hmStroke}" stroke-width="2"/><path d="M75 18 Q84 4 98 10 Q86 22 75 26 Z" fill="#ff5e6c" stroke="#9e1e2b" stroke-width="1.2"/><rect x="70" y="32" width="10" height="22" rx="3" fill="${hmStroke}" opacity="0.5"/>`;
+    } else if (hat === "viking") {
+      hatSvg = `<path d="M38 52 Q42 26 75 24 Q108 26 112 52 Z" fill="#8b97a8" stroke="#455163" stroke-width="1.8"/><path d="M40 42 Q22 30 24 14 Q36 24 44 36 Z" fill="#fff3d1" stroke="#b39256" stroke-width="1.4"/><path d="M110 42 Q128 30 126 14 Q114 24 106 36 Z" fill="#fff3d1" stroke="#b39256" stroke-width="1.4"/>`;
+    } else if (hat === "horns") {
+      hatSvg = `<path d="M46 46 L32 14 L56 38 Z" fill="#ffe08a" stroke="${goldDeep}" stroke-width="2"/><path d="M104 46 L118 14 L94 38 Z" fill="#ffe08a" stroke="${goldDeep}" stroke-width="2"/>`;
+    } else if (hat === "moon") {
+      hatSvg = `<ellipse cx="75" cy="19" rx="28" ry="6.5" fill="none" stroke="${gold}" stroke-width="3.2"/><path d="M114 24 A10 10 0 1 0 122 40 A8 8 0 1 1 114 24 Z" fill="#ffe68c"/>`;
+    } else if (hat === "sun") {
+      hatSvg = `<circle cx="75" cy="24" r="11" fill="${gold}"/><g stroke="#f5a623" stroke-width="2.6" stroke-linecap="round"><line x1="75" y1="5" x2="75" y2="10"/><line x1="57" y1="24" x2="61" y2="24"/><line x1="89" y1="24" x2="93" y2="24"/></g>`;
+    } else if (hat === "aurora") {
+      hatSvg = `<path d="M18 38 Q46 8 75 26 Q104 8 132 38" fill="none" stroke="#80ffe8" stroke-width="5" stroke-linecap="round" opacity="0.78"/>`;
+    } else if (hat === "phoenix") {
+      hatSvg = `<path d="M75 4 L86 25 L75 35 L64 25 Z" fill="${gold}" stroke="#e0582a" stroke-width="1.8"/>`;
+    } else {
+      // crown1, halocrown, super, emperor
+      hatSvg = `<path d="M46 42 L50 18 L66 30 L75 9 L84 30 L100 18 L104 42 Z" fill="${gold}" stroke="${goldDeep}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="75" cy="26" r="4" fill="#ff4d6d"/><circle cx="58" cy="30" r="2.5" fill="#fff"/><circle cx="92" cy="30" r="2.5" fill="#fff"/>`;
+      if (hat === "halocrown" || hat === "super" || hat === "emperor") {
+        hatSvg += `<ellipse cx="75" cy="12" rx="34" ry="7" fill="none" stroke="#ffe999" stroke-width="3.2" opacity="0.95"/>`;
+      }
+    }
+
+    // 5. Glasses / Face gear
+    let glassesSvg = "";
+    if (glasses === "round") {
+      glassesSvg = `<circle cx="58" cy="84" r="11" fill="rgba(255,255,255,0.22)" stroke="#2d2640" stroke-width="2.2"/><circle cx="92" cy="84" r="11" fill="rgba(255,255,255,0.22)" stroke="#2d2640" stroke-width="2.2"/><line x1="69" y1="84" x2="81" y2="84" stroke="#2d2640" stroke-width="2.2"/>`;
+    } else if (glasses === "sunglasses") {
+      glassesSvg = `<rect x="44" y="76" width="26" height="16" rx="6" fill="#232233"/><rect x="80" y="76" width="26" height="16" rx="6" fill="#232233"/><line x1="70" y1="81" x2="80" y2="81" stroke="#232233" stroke-width="3"/><line x1="49" y1="79" x2="56" y2="86" stroke="#fff" stroke-width="1.6" opacity="0.55"/><line x1="85" y1="79" x2="92" y2="86" stroke="#fff" stroke-width="1.6" opacity="0.55"/>`;
+    } else if (glasses === "monocle") {
+      glassesSvg = `<circle cx="92" cy="84" r="11.5" fill="rgba(255,255,255,0.2)" stroke="${goldDeep}" stroke-width="2.2"/><path d="M103 87 Q110 100 106 114" fill="none" stroke="${goldDeep}" stroke-width="1.5"/>`;
+    } else if (glasses === "heart") {
+      glassesSvg = `<path d="M58 92 C48 85 43 76 50 73 C54 71 58 76 58 77 C58 76 62 71 66 73 C73 76 68 85 58 92 Z" fill="rgba(255,94,142,0.55)" stroke="#c2255c" stroke-width="1.6"/><path d="M92 92 C82 85 77 76 84 73 C88 71 92 76 92 77 C92 76 96 71 100 73 C107 76 102 85 92 92 Z" fill="rgba(255,94,142,0.55)" stroke="#c2255c" stroke-width="1.6"/><line x1="68" y1="79" x2="82" y2="79" stroke="#c2255c" stroke-width="1.8"/>`;
+    } else if (glasses === "star") {
+      glassesSvg = `<polygon points="58,72 61,80 69,80 63,85 65,93 58,88 51,93 53,85 47,80 55,80" fill="rgba(255,216,90,0.65)" stroke="${goldDeep}" stroke-width="1.3"/><polygon points="92,72 95,80 103,80 97,85 99,93 92,88 85,93 87,85 81,80 89,80" fill="rgba(255,216,90,0.65)" stroke="${goldDeep}" stroke-width="1.3"/><line x1="67" y1="81" x2="83" y2="81" stroke="${goldDeep}" stroke-width="2"/>`;
+    } else if (glasses === "visor") {
+      glassesSvg = `<rect x="44" y="75" width="62" height="16" rx="8" fill="rgba(64,224,255,0.48)" stroke="#0d6b80" stroke-width="1.8"/><line x1="52" y1="80" x2="96" y2="80" stroke="#fff" stroke-width="2" opacity="0.7" stroke-linecap="round"/>`;
+    }
+
+    // 6. Right-hand Weapon (sword, wand, staff, katana, trident, hammer, bow, scepter)
+    let weaponSvg = "";
+    if (weapon === "stick") {
+      weaponSvg = `<line x1="120" y1="108" x2="138" y2="56" stroke="#8d5c34" stroke-width="4.5" stroke-linecap="round"/><circle cx="138" cy="56" r="3" fill="#63cf92"/>`;
+    } else if (weapon === "wand") {
+      weaponSvg = `<line x1="118" y1="106" x2="139" y2="50" stroke="#6c45c2" stroke-width="4" stroke-linecap="round"/><polygon points="140,38 143,46 151,46 144.5,51 147,59 140,54 133,59 135.5,51 129,46 137,46" fill="${gold}" stroke="#fff" stroke-width="1"/>`;
+    } else if (weapon === "dagger") {
+      weaponSvg = `<path d="M126 96 L138 64 L132 98 Z" fill="#e2e8f0" stroke="#475569" stroke-width="1.4"/><rect x="121" y="95" width="16" height="4" rx="1.5" fill="${gold}" transform="rotate(-12 129 97)"/><rect x="124" y="99" width="5" height="11" rx="2" fill="#7c4a26"/>`;
+    } else if (weapon === "sword" || weapon === "goldsword") {
+      const bl = weapon === "goldsword" ? "#ffe680" : "#e2e8f0";
+      const st = weapon === "goldsword" ? goldDeep : "#475569";
+      weaponSvg = `<path d="M126 92 L139 36 L144 46 L134 92 Z" fill="${bl}" stroke="${st}" stroke-width="1.5"/><rect x="120" y="90" width="20" height="5" rx="2" fill="${gold}" stroke="${goldDeep}" stroke-width="1.2"/><rect x="127" y="95" width="6" height="13" rx="2" fill="#7c2d12"/>`;
+    } else if (weapon === "katana") {
+      weaponSvg = `<path d="M124 94 Q138 64 146 30 L141 32 Q132 62 120 92 Z" fill="#f1f5f9" stroke="#334155" stroke-width="1.4"/><rect x="117" y="92" width="13" height="3.5" rx="1" fill="#e11d48"/><rect x="121" y="95" width="4.5" height="14" rx="1.5" fill="#1e293b"/>`;
+    } else if (weapon === "staff" || weapon === "scepter") {
+      weaponSvg = `<line x1="126" y1="120" x2="136" y2="44" stroke="${weapon === "scepter" ? gold : "#7c4a26"}" stroke-width="4.5" stroke-linecap="round"/><circle cx="137" cy="40" r="10" fill="${weapon === "scepter" ? "#ffd85a" : "#8ce0ff"}" stroke="#fff" stroke-width="2"/><circle cx="134" cy="37" r="3" fill="#fff"/>`;
+    } else if (weapon === "trident") {
+      weaponSvg = `<line x1="130" y1="120" x2="136" y2="46" stroke="#2f80ed" stroke-width="4" stroke-linecap="round"/><path d="M126 48 L126 32 M136 48 L136 26 M146 48 L146 32 M126 46 Q136 52 146 46" fill="none" stroke="#ffd85a" stroke-width="3.2" stroke-linecap="round"/>`;
+    } else if (weapon === "hammer") {
+      weaponSvg = `<line x1="124" y1="114" x2="135" y2="56" stroke="#7c4a26" stroke-width="4.5" stroke-linecap="round"/><rect x="121" y="42" width="26" height="18" rx="4" fill="#94a3b8" stroke="#334155" stroke-width="1.8" transform="rotate(10 134 51)"/>`;
+    } else if (weapon === "bow") {
+      weaponSvg = `<path d="M122 46 Q146 78 122 110" fill="none" stroke="#8d5c34" stroke-width="4" stroke-linecap="round"/><line x1="122" y1="48" x2="122" y2="108" stroke="#f8fafc" stroke-width="1.5"/><line x1="116" y1="78" x2="144" y2="78" stroke="#334155" stroke-width="2.2"/><polygon points="144,78 138,74 138,82" fill="#e11d48"/>`;
+    }
+
+    // 7. Left-hand Offhand (shield, spellbook, potion, orb, lantern)
+    let offhandSvg = "";
+    if (offhand === "woodshield" || offhand === "ironshield" || offhand === "goldshield") {
+      const shFill = offhand === "goldshield" ? gold : offhand === "ironshield" ? "#cbd5e1" : "#b07d4f";
+      const shBorder = offhand === "goldshield" ? goldDeep : offhand === "ironshield" ? "#475569" : "#6b4423";
+      offhandSvg = `<path d="M10 68 L34 68 L34 88 Q34 108 22 116 Q10 108 10 88 Z" fill="${shFill}" stroke="${shBorder}" stroke-width="2.4"/><circle cx="22" cy="88" r="5" fill="${offhand === "goldshield" ? "#ff4d6d" : "#fff"}" opacity="0.85"/>`;
+    } else if (offhand === "book") {
+      offhandSvg = `<rect x="8" y="76" width="26" height="32" rx="4" fill="#6c45c2" stroke="#3f277a" stroke-width="1.8"/><rect x="12" y="78" width="20" height="28" rx="2" fill="#ede9fe"/><line x1="16" y1="86" x2="28" y2="86" stroke="#6c45c2" stroke-width="2"/><line x1="16" y1="92" x2="28" y2="92" stroke="#6c45c2" stroke-width="2"/><circle cx="21" cy="76" r="3" fill="${gold}"/>`;
+    } else if (offhand === "potion") {
+      offhandSvg = `<circle cx="22" cy="96" r="12" fill="#ff5e8e" stroke="#9e1e48" stroke-width="1.8"/><rect x="17" y="78" width="10" height="8" rx="2" fill="#e2e8f0" stroke="#64748b" stroke-width="1.4"/><circle cx="18" cy="92" r="3" fill="#fff" opacity="0.65"/>`;
+    } else if (offhand === "orb") {
+      offhandSvg = `<circle cx="22" cy="84" r="11" fill="#7dd3fc" stroke="#fff" stroke-width="2"/><circle cx="18" cy="80" r="3.5" fill="#fff" opacity="0.8"/>`;
+    } else if (offhand === "lantern") {
+      offhandSvg = `<rect x="13" y="76" width="18" height="24" rx="4" fill="#ffe680" stroke="#b45309" stroke-width="2"/><path d="M16 76 Q22 66 28 76" fill="none" stroke="#b45309" stroke-width="2"/><circle cx="22" cy="88" r="5" fill="#fff" opacity="0.75"/>`;
+    }
+
+    // 8. Sparkles
+    const starPts = [[24, 24], [126, 22], [14, 54], [136, 54], [46, 12], [104, 12]];
+    const starCount = safeLv === 1 ? 0 : Math.min(starPts.length, 1 + Math.floor(safeLv / 55));
     let sparkles = "";
     for (let i = 0; i < starCount; i++) {
       const [sx, sy] = starPts[i];
-      const sr = (safeLv >= 200 ? 4.8 : 3.4) + ((i + safeLv) % 2);
-      const sc = i % 3 === 0 ? gold : i % 3 === 1 ? "#ffffff" : accent;
-      sparkles += `<path d="M${sx} ${sy - sr} L${sx + sr * 0.32} ${sy - sr * 0.32} L${sx + sr} ${sy} L${sx + sr * 0.32} ${sy + sr * 0.32} L${sx} ${sy + sr} L${sx - sr * 0.32} ${sy + sr * 0.32} L${sx - sr} ${sy} L${sx - sr * 0.32} ${sy - sr * 0.32} Z" fill="${sc}" opacity="0.95"/>`;
+      const sr = 3.5 + (i % 2);
+      sparkles += `<path d="M${sx} ${sy - sr} L${sx + sr * 0.32} ${sy - sr * 0.32} L${sx + sr} ${sy} L${sx + sr * 0.32} ${sy + sr * 0.32} L${sx} ${sy + sr} L${sx - sr * 0.32} ${sy + sr * 0.32} L${sx - sr} ${sy} L${sx - sr * 0.32} ${sy - sr * 0.32} Z" fill="${i % 2 === 0 ? gold : "#fff"}" opacity="0.95"/>`;
     }
-
-    // 7. Crown gems / floating petals at mid-high stages
-    let petals = "";
-    if (safeLv >= 60) {
-      const petalN = Math.min(6, Math.floor((safeLv - 30) / 55));
-      for (let i = 0; i < petalN; i++) {
-        const px = 22 + ((i * 29 + safeLv * 7) % 106);
-        const py = 18 + ((i * 31 + safeLv * 11) % 36);
-        petals += `<circle cx="${px}" cy="${py}" r="${(2 + (i % 2)).toFixed(1)}" fill="${i % 2 === 0 ? "#ffd1ea" : "#fff5b8"}" opacity="0.85"/>`;
-      }
-    }
-
-    const extra = bgGlow + rings + orbits + backWings + sparkles + petals;
 
     const bodyPath = safeLv === 1
       ? `<ellipse cx="75" cy="84" rx="42" ry="48" fill="url(#${uid}_body)" stroke="rgba(23,51,43,0.14)" stroke-width="2"/>`
-      : `<path d="M26 96 C26 52 50 38 75 38 C100 38 124 52 124 96 C124 118 106 126 75 126 C44 126 26 118 26 96 Z" fill="url(#${uid}_body)" stroke="${safeLv >= 200 ? "rgba(232,168,37,0.68)" : safeLv >= 90 ? "rgba(255,255,255,0.6)" : "rgba(23,51,43,0.14)"}" stroke-width="${safeLv >= 200 ? 3 : 2}"/>`;
+      : `<path d="M26 96 C26 52 50 38 75 38 C100 38 124 52 124 96 C124 118 106 126 75 126 C44 126 26 118 26 96 Z" fill="url(#${uid}_body)" stroke="${safeLv >= 200 ? "rgba(232,168,37,0.68)" : safeLv >= 90 ? "rgba(255,255,255,0.65)" : "rgba(23,51,43,0.14)"}" stroke-width="${safeLv >= 200 ? 3 : 2}"/>`;
 
-    const eyeSpark = safeLv >= 100
-      ? `<circle cx="60" cy="81" r="2.6" fill="#ffffff"/><circle cx="56" cy="86" r="1.4" fill="${gold}"/><circle cx="94" cy="81" r="2.6" fill="#ffffff"/><circle cx="90" cy="86" r="1.4" fill="${gold}"/>`
-      : `<circle cx="60" cy="82" r="2.1" fill="#ffffff"/><circle cx="94" cy="82" r="2.1" fill="#ffffff"/>`;
-
-    const collarGem = safeLv >= 10
-      ? `<polygon points="75,${safeLv >= 150 ? 104 : 107} ${(75 + Math.min(8, 3.5 + p * 4.5)).toFixed(1)},112 75,${(116 + p * 2.5).toFixed(1)} ${(75 - Math.min(8, 3.5 + p * 4.5)).toFixed(1)},112" fill="${safeLv >= 180 ? gold : safeLv >= 60 ? accent : "#ffffff"}" stroke="${safeLv >= 180 ? goldDeep : c}" stroke-width="1.4" opacity="0.96"/>`
-      : "";
+    const eyeSpark = `<circle cx="60" cy="82" r="2.2" fill="#ffffff"/><circle cx="94" cy="82" r="2.2" fill="#ffffff"/>`;
 
     return `
-      <svg width="${size}" height="${Math.round(size * 0.9)}" viewBox="0 0 150 135" aria-label="${esc(s.name)}">
+      <svg width="${size}" height="${Math.round(size * 0.9)}" viewBox="0 0 156 135" aria-label="${esc(s.name)}">
         ${defs}
         <ellipse cx="75" cy="126" rx="${(44 + p * 10).toFixed(1)}" ry="7" fill="rgba(23,51,43,0.12)"/>
-        ${extra}
+        ${bg}
+        ${wings}
+        ${capeSvg}
+        ${sparkles}
         ${bodyPath}
         <ellipse cx="75" cy="100" rx="30" ry="18" fill="${b}" opacity="0.72"/>
         <ellipse cx="52" cy="60" rx="10" ry="6" fill="#ffffff" opacity="0.62" transform="rotate(-22 52 60)"/>
-        ${head}
         <circle cx="58" cy="84" r="5.5" fill="#17332b"/>
         <circle cx="92" cy="84" r="5.5" fill="#17332b"/>
         ${eyeSpark}
         <ellipse cx="47" cy="92" rx="6.5" ry="3.8" fill="#f39ca3" opacity="0.62"/>
         <ellipse cx="103" cy="92" rx="6.5" ry="3.8" fill="#f39ca3" opacity="0.62"/>
         <path d="M67 93 Q75 101 83 93" fill="none" stroke="#17332b" stroke-width="3" stroke-linecap="round"/>
-        ${collarGem}
+        ${glassesSvg}
+        ${hatSvg}
+        ${offhandSvg}
+        ${weaponSvg}
       </svg>`;
   }
 
