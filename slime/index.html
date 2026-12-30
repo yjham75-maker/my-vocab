@@ -4527,8 +4527,8 @@ canvas#writeCanvas {
             state.gameSolved = true;
             if (state.gameHintUsed) {
               state.gameEvolvedMsg = state.gameWasMem
-                ? "💡 힌트를 사용했어요. 한 번 더 직접 도전해 보세요!"
-                : "💡 힌트를 사용해서 암기 처리되지 않았어요. 직접 다시 도전해 보세요!";
+                ? "💡 힌트 사용 · 직접 다시 도전!"
+                : "💡 힌트 사용 · 암기 미반영";
             } else if (state.gameWasMem) {
               state.gameEvolvedMsg = "이미 암기한 단어예요! 기억이 더 탄탄해졌어요.";
             } else {
@@ -4581,8 +4581,8 @@ canvas#writeCanvas {
         if (state.bossHp === 0) {
           state.gameSolved = true;
           state.gameEvolvedMsg = state.gameWasMem
-            ? "💡 힌트를 사용했어요. 한 번 더 직접 도전해 보세요!"
-            : "💡 힌트를 사용해서 암기 처리되지 않았어요. 직접 다시 도전해 보세요!";
+            ? "💡 힌트 사용 · 직접 다시 도전!"
+            : "💡 힌트 사용 · 암기 미반영";
           playBattleSfx("win");
           renderGame();
           triggerAttackFx("💥 KO!", tile.ch);
