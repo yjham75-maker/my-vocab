@@ -1078,6 +1078,45 @@ canvas#hwCanvas {
   background: var(--accent-soft);
   border-color: var(--accent);
 }
+.freq-star-slot {
+  display: inline-flex;
+  vertical-align: -3px;
+}
+.freq-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 21px;
+  height: 21px;
+  margin-left: 5px;
+  flex-shrink: 0;
+}
+.freq-star svg {
+  width: 21px;
+  height: 21px;
+  display: block;
+}
+.freq-star span {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}
+.freq-star.f1 svg { fill: #E5E7EB; stroke: #9CA3AF; }
+.freq-star.f1 span { color: #4B5563; }
+.freq-star.f2 svg { fill: #FDE68A; stroke: #D97706; }
+.freq-star.f2 span { color: #78350F; }
+.freq-star.f3 svg { fill: #FCD34D; stroke: #D97706; }
+.freq-star.f3 span { color: #78350F; }
+.freq-star.f4 svg { fill: #FBBF24; stroke: #B45309; }
+.freq-star.f4 span { color: #451A03; }
+.freq-star.f5 svg { fill: #F59E0B; stroke: #92400E; }
+.freq-star.f5 span { color: #FFFFFF; text-shadow: 0 1px 1px rgba(120,53,15,0.45); }
 .word-head {
   display: flex;
   align-items: flex-start;
@@ -2503,6 +2542,91 @@ canvas#writeCanvas {
     return [];
   }
 
+  // --- Word Frequency Rating (1~5 stars via Datamuse corpus frequency, cached) ---
+  const FREQ_CACHE_KEY = "sv_freq_cache_v1";
+  let freqCache = {};
+  const freqInFlight = new Set();
+  try { freqCache = JSON.parse(lsGet(FREQ_CACHE_KEY, "{}")) || {}; } catch { freqCache = {}; }
+
+  function saveFreqCache() {
+    lsSet(FREQ_CACHE_KEY, JSON.stringify(freqCache));
+  }
+
+  function freqToStars(f) {
+    if (f >= 80) return 5;
+    if (f >= 20) return 4;
+    if (f >= 5) return 3;
+    if (f >= 1) return 2;
+    return 1;
+  }
+
+  const FREQ_LABELS = {
+    1: "사용빈도 1/5 (드문 단어)",
+    2: "사용빈도 2/5 (가끔 쓰이는 단어)",
+    3: "사용빈도 3/5 (보통 빈도)",
+    4: "사용빈도 4/5 (자주 쓰이는 단어)",
+    5: "사용빈도 5/5 (필수·아주 자주 쓰임)"
+  };
+
+  function freqStarHtml(stars) {
+    if (!stars || stars < 1 || stars > 5) return "";
+    const title = FREQ_LABELS[stars] || `사용빈도 ${stars}/5`;
+    return `<span class="freq-star f${stars}" title="${esc(title)}" aria-label="${esc(title)}"><svg viewBox="0 0 24 24" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2.2l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.09l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.2z"/></svg><span>${stars}</span></span>`;
+  }
+
+  function getCachedFreq(word) {
+    const key = String(word || "").trim().toLowerCase();
+    return freqCache[key] || 0;
+  }
+
+  function renderFreqSlot(w, kind) {
+    if (kind !== "word") return "";
+    const key = String(w.w || "").trim().toLowerCase().replace(/[^a-z'-]/g, "");
+    if (!key) return "";
+    const stars = getCachedFreq(key);
+    return `<span class="freq-star-slot" data-fw="${esc(key)}">${stars ? freqStarHtml(stars) : ""}</span>`;
+  }
+
+  async function fetchWordFreq(rawKey) {
+    const key = String(rawKey || "").trim().toLowerCase();
+    if (!key || freqCache[key] || freqInFlight.has(key)) return;
+    freqInFlight.add(key);
+    try {
+      const res = await fetch(`https://api.datamuse.com/words?sp=${encodeURIComponent(key)}&md=f&max=1`);
+      if (!res.ok) return;
+      const data = await res.json();
+      let f = 0;
+      if (Array.isArray(data) && data.length && String(data[0].word || "").toLowerCase() === key) {
+        const tags = Array.isArray(data[0].tags) ? data[0].tags : [];
+        const fTag = tags.find(t => typeof t === "string" && t.startsWith("f:"));
+        if (fTag) f = parseFloat(fTag.slice(2)) || 0;
+      }
+      const stars = freqToStars(f);
+      freqCache[key] = stars;
+      saveFreqCache();
+      document.querySelectorAll(`.freq-star-slot[data-fw="${key}"]`).forEach(el => {
+        el.innerHTML = freqStarHtml(stars);
+      });
+    } catch {
+      // ignore transient network errors
+    } finally {
+      freqInFlight.delete(key);
+    }
+  }
+
+  function hydrateVisibleFreqs(words) {
+    const missing = [];
+    const seen = new Set();
+    for (const w of words) {
+      if (getEntryKind(w) !== "word") continue;
+      const key = String(w.w || "").trim().toLowerCase().replace(/[^a-z'-]/g, "");
+      if (!key || seen.has(key) || freqCache[key] || freqInFlight.has(key)) continue;
+      seen.add(key);
+      missing.push(key);
+    }
+    missing.slice(0, 30).forEach(k => fetchWordFreq(k));
+  }
+
   function renderWords() {
     const el = document.getElementById("wordsDynamic");
     const words = loadWords();
@@ -2680,7 +2804,7 @@ canvas#writeCanvas {
               <div class="word-item ${mem ? "memorized" : ""}">
                 <div class="word-head">
                   <div style="min-width:0;flex:1;">
-                    <div class="word-en" style="${k === "sentence" ? "font-size:15px;line-height:1.4;word-break:break-word;" : ""}">${esc(w.w)}<span class="word-ph">${formatPhonetic(w.ph)}</span></div>
+                    <div class="word-en" style="${k === "sentence" ? "font-size:15px;line-height:1.4;word-break:break-word;" : ""}">${esc(w.w)}${renderFreqSlot(w, k)}<span class="word-ph">${formatPhonetic(w.ph)}</span></div>
                     <div class="word-ko"><span class="tag-chip">${kindLabel(k)}</span>${w.pos && w.pos !== kindLabel(k) ? `<span class="tag-chip">${esc(w.pos)}</span>` : ""}${esc(w.m)}</div>
                   </div>
                   <button class="btn sm ${mem ? "primary" : ""}" data-wmem="${esc(w.id)}">${mem ? "암기 ✓" : "암기 체크"}</button>
@@ -2827,6 +2951,7 @@ canvas#writeCanvas {
     }
 
     renderSuggestBox();
+    hydrateVisibleFreqs(filtered);
 
     // --- Input mode tab switching ---
     el.querySelectorAll("[data-imode]").forEach(b => {
