@@ -1202,6 +1202,16 @@ canvas#writeCanvas {
   background: var(--accent-soft);
   color: var(--accent);
 }
+.g-slot.filled.vowel {
+  background: #FFF0F3 !important;
+  border-color: #F27999 !important;
+  color: #D62857 !important;
+}
+.g-slot.filled.consonant {
+  background: #EEF2FF !important;
+  border-color: #8098F9 !important;
+  color: #3538CD !important;
+}
 .g-slot.wrong {
   border-color: var(--coral);
   background: var(--coral-soft);
@@ -1447,6 +1457,49 @@ canvas#writeCanvas {
 .hero-dash { animation: svHeroDash 0.36s ease-out; }
 .boss-hit  { animation: svBossHit 0.38s ease-out; }
 .boss-defeat { animation: svBossDefeat 0.55s ease-in forwards; }
+@keyframes svVictoryPop {
+  0%   { opacity: 0; transform: scale(0.55) translateY(8px); }
+  55%  { opacity: 1; transform: scale(1.08) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes svConfettiFloat {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50%      { transform: translateY(-4px) rotate(4deg); }
+}
+.victory-stage {
+  position: relative;
+  height: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  animation: svVictoryPop 0.52s cubic-bezier(.22,1,.36,1) both;
+}
+.victory-confetti {
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: 5px;
+  animation: svConfettiFloat 1.6s ease-in-out infinite;
+}
+.victory-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 15px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7C5CFC, #FF6B9A);
+  color: #FFFFFF;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  box-shadow: 0 5px 14px rgba(124, 92, 252, 0.32);
+}
+.victory-sub {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #6B4EE6;
+}
 .tile-shake { animation: svTileShake 0.3s ease-in-out; background: #ffe5e8 !important; border-color: #ff5e6c !important; color: #c92a42 !important; }
 
 .slash-fx {
@@ -3696,16 +3749,24 @@ canvas#writeCanvas {
         <div class="battle-arena solo-boss" id="battleArena" style="padding:8px 10px 8px;min-height:112px;border-radius:16px;">
           <div class="battle-side" style="max-width:210px;">
             <span class="battle-badge boss" style="font-size:10.5px;padding:1px 7px;margin-bottom:2px;">Lv.${boss.lv} · ${esc(boss.name)}</span>
-            <div class="battle-slime ${state.gameSolved ? "boss-defeat" : ""}" id="bossSlimeBox" style="height:74px;">
-              ${slimeSvg(boss.lv, 76)}
-            </div>
+            ${state.gameSolved
+              ? `<div class="victory-stage" id="bossSlimeBox">
+                   <div class="victory-confetti">✨🎉🎊✨</div>
+                   <div class="victory-pill">🏆 격파 완료!</div>
+                   <div class="victory-sub">${state.gameHintUsed ? "힌트 사용 · 한 번 더 도전!" : (state.gameWasMem ? "완벽해요! 복습 성공 🌟" : "대단해요! 암기 완료 🌟")}</div>
+                 </div>`
+              : `<div class="battle-slime" id="bossSlimeBox" style="height:74px;">
+                   ${slimeSvg(boss.lv, 76)}
+                 </div>`}
             <div class="hp-wrap" style="height:8px;margin-top:2px;"><div class="hp-fill" style="width:${hpPct}%;"></div></div>
-            <div class="hp-text" style="font-size:10px;margin-top:1px;">${state.gameSolved ? "격파 완료!" : `HP ${curHp} / ${maxHp}`}</div>
+            <div class="hp-text" style="font-size:10px;margin-top:1px;">HP ${curHp} / ${maxHp}</div>
           </div>
           <div class="game-slots" style="position:relative;z-index:2;margin-top:6px;margin-bottom:0;gap:4px;">
-            ${state.gameSlots.map((sl, i) => `
-              <span class="g-slot ${sl.filled ? "filled" : ""} ${state.gameWrongIdx === i ? "wrong" : ""}" style="background:rgba(255,255,255,0.92);width:26px;height:28px;font-size:15px;border-radius:7px;">${esc(sl.filled)}</span>
-            `).join("")}
+            ${state.gameSlots.map((sl, i) => {
+              const isVowel = sl.filled && "aeiou".includes(sl.filled.toLowerCase());
+              const vcClass = sl.filled ? (isVowel ? "filled vowel" : "filled consonant") : "";
+              return `<span class="g-slot ${vcClass} ${state.gameWrongIdx === i ? "wrong" : ""}" style="${sl.filled ? "" : "background:rgba(255,255,255,0.92);"}width:26px;height:28px;font-size:15px;border-radius:7px;">${esc(sl.filled)}</span>`;
+            }).join("")}
           </div>
         </div>
 
