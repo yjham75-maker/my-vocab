@@ -1129,6 +1129,276 @@ canvas#hwCanvas {
   color: var(--ink-muted);
   margin-top: 8px;
 }
+/* Clean decluttered My Wordbook card */
+.wl-card {
+  padding: 16px 16px 14px;
+}
+.wl-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.wl-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.wl-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.wl-meta {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-faint);
+}
+.wl-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #F4F3FA;
+  border-radius: 999px;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+.wl-pager button {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.wl-pager button:active {
+  background: rgba(108, 92, 231, 0.14);
+}
+.wl-pager button:disabled {
+  color: #C7C5D8;
+  cursor: default;
+}
+.wl-pager .wc-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  min-width: 38px;
+  text-align: center;
+  background: transparent;
+  border: none;
+  padding: 0 2px;
+}
+.wl-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid #EFEDF7;
+  margin-bottom: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+.wl-tabs::-webkit-scrollbar { display: none; }
+.wl-tab {
+  border: none;
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 10px 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+}
+.wl-tab.active {
+  color: var(--accent);
+  font-weight: 800;
+}
+.wl-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: var(--accent);
+}
+.wl-search {
+  width: 100%;
+  box-sizing: border-box;
+  border: none;
+  background: #F4F3FA;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--ink);
+  margin-bottom: 12px;
+  outline: none;
+}
+.wl-search::placeholder { color: #9A98AE; }
+.wl-search:focus {
+  box-shadow: 0 0 0 2px rgba(108, 92, 231, 0.2);
+  background: #FFFFFF;
+}
+.wl-card .word-carousel > .word-item {
+  background: #FFFFFF;
+  border: 1px solid #ECEAF6;
+  border-radius: 14px;
+  padding: 15px 14px 10px;
+  gap: 8px;
+}
+.wl-card .word-carousel > .word-item.memorized {
+  background: #F7F5FF;
+  border-color: rgba(108, 92, 231, 0.35);
+}
+.wl-word-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wl-word-main {
+  min-width: 0;
+  flex: 1;
+}
+.wl-word-en {
+  font-family: var(--font-mono);
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  word-break: break-word;
+}
+.wl-word-ph {
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  margin-top: 3px;
+  font-weight: 500;
+}
+.wl-mem-btn {
+  border: 1px solid #E1DEF0;
+  background: #FFFFFF;
+  color: var(--ink-muted);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.wl-mem-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+.wl-pos-line {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent);
+  opacity: 0.85;
+  margin-top: 2px;
+}
+.wl-meaning {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.45;
+}
+.wl-ex {
+  margin-top: 4px;
+  padding: 4px 0 4px 11px;
+  border-left: 2.5px solid #D9D3FA;
+}
+.wl-ex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.wl-ex-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-faint);
+}
+.wl-ex-ctrls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.wl-ex-ctrls button {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.wl-ex-ctrls button:active { background: #F1EFFB; }
+.wl-ex-en {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.wl-ex-ko {
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.wl-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border-top: 1px solid #F1EFF8;
+  margin-top: 4px;
+  padding-top: 7px;
+}
+.wl-act-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 2px;
+  border-radius: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wl-act-btn:active { background: #F3F1FC; }
+.wl-act-btn.danger {
+  color: #D92D45;
+  background: #FFF1F3;
+  font-weight: 700;
+}
+.wl-hint {
+  text-align: center;
+  font-size: 11px;
+  color: #A5A3B8;
+  margin-top: 7px;
+}
 .freq-star-slot {
   display: inline-flex;
   vertical-align: -3px;
@@ -2807,28 +3077,33 @@ canvas#writeCanvas {
         <p class="muted" style="margin:8px 0 0;">온라인 사전·번역·실시간 음성으로 단어·숙어·문장 전체를 바로 찾아 저장할 수 있어요.</p>
       </div>
 
-      <div class="card">
-        <div class="card-title">
-          <span>내 단어장 (${words.length}개)</span>
-          <span class="muted">암기 ${words.filter(w => isMemorized(w.id)).length}개</span>
+      <div class="card wl-card">
+        <div class="wl-header">
+          <div class="wl-title-wrap">
+            <span class="wl-title">내 단어장</span>
+            <span class="wl-meta">${words.length} · 암기 ${words.filter(w => isMemorized(w.id)).length}</span>
+          </div>
+          ${filtered.length ? `
+            <div class="wl-pager">
+              <button type="button" id="wcPrevBtn" ${state.wordCardIdx <= 0 ? "disabled" : ""} aria-label="이전 단어">‹</button>
+              <span class="wc-count" id="wcCountLabel">${Math.min(state.wordCardIdx, filtered.length - 1) + 1} / ${filtered.length}</span>
+              <button type="button" id="wcNextBtn" ${state.wordCardIdx >= filtered.length - 1 ? "disabled" : ""} aria-label="다음 단어">›</button>
+            </div>` : ""}
         </div>
-        <div class="filter-row">
-          <button class="btn sm ${state.wordFilter === "all" ? "active" : ""}" data-wf="all">전체</button>
-          <button class="btn sm ${state.wordFilter === "word" ? "active" : ""}" data-wf="word">단어</button>
-          <button class="btn sm ${state.wordFilter === "idiom" ? "active" : ""}" data-wf="idiom">숙어</button>
-          <button class="btn sm ${state.wordFilter === "sentence" ? "active" : ""}" data-wf="sentence">문장</button>
-          <button class="btn sm ${state.wordFilter === "study" ? "active" : ""}" data-wf="study">암기 중</button>
-          <button class="btn sm ${state.wordFilter === "mem" ? "active" : ""}" data-wf="mem">암기 완료</button>
-          <input class="input" id="wordSearchInp" type="text" placeholder="목록 검색" value="${esc(state.wordSearch)}" style="flex:1;min-width:120px;min-height:36px;padding:6px 10px;font-size:13px;">
+
+        <div class="wl-tabs">
+          <button class="wl-tab ${state.wordFilter === "all" ? "active" : ""}" data-wf="all">전체</button>
+          <button class="wl-tab ${state.wordFilter === "word" ? "active" : ""}" data-wf="word">단어</button>
+          <button class="wl-tab ${state.wordFilter === "idiom" ? "active" : ""}" data-wf="idiom">숙어</button>
+          <button class="wl-tab ${state.wordFilter === "sentence" ? "active" : ""}" data-wf="sentence">문장</button>
+          <button class="wl-tab ${state.wordFilter === "study" ? "active" : ""}" data-wf="study">암기 중</button>
+          <button class="wl-tab ${state.wordFilter === "mem" ? "active" : ""}" data-wf="mem">완료</button>
         </div>
+
+        <input class="wl-search" id="wordSearchInp" type="text" placeholder="단어·뜻 검색" value="${esc(state.wordSearch)}">
 
         <div id="wordListBox">
           ${filtered.length ? `
-            <div class="word-carousel-nav">
-              <button class="btn sm wc-btn" id="wcPrevBtn" ${state.wordCardIdx <= 0 ? "disabled" : ""} aria-label="이전 단어">‹ 이전</button>
-              <span class="wc-count" id="wcCountLabel">${Math.min(state.wordCardIdx, filtered.length - 1) + 1} / ${filtered.length}</span>
-              <button class="btn sm wc-btn" id="wcNextBtn" ${state.wordCardIdx >= filtered.length - 1 ? "disabled" : ""} aria-label="다음 단어">다음 ›</button>
-            </div>
             <div class="word-carousel" id="wordCarouselTrack">
               ${filtered.map(w => {
             const mem = isMemorized(w.id);
@@ -2859,43 +3134,48 @@ canvas#writeCanvas {
                   </div>
                 </div>`;
             }
+            const phStr = formatPhonetic(w.ph);
+            const posMeta = w.pos && w.pos !== kindLabel(k) ? `${kindLabel(k)} · ${w.pos}` : kindLabel(k);
             return `
               <div class="word-item ${mem ? "memorized" : ""}">
-                <div class="word-head">
-                  <div style="min-width:0;flex:1;">
-                    <div class="word-en" style="${k === "sentence" ? "font-size:15px;line-height:1.4;word-break:break-word;" : ""}">${esc(w.w)}${renderFreqSlot(w, k)}<span class="word-ph">${formatPhonetic(w.ph)}</span></div>
-                    <div class="word-ko"><span class="tag-chip">${kindLabel(k)}</span>${w.pos && w.pos !== kindLabel(k) ? `<span class="tag-chip">${esc(w.pos)}</span>` : ""}${esc(w.m)}</div>
+                <div class="wl-word-row">
+                  <div class="wl-word-main">
+                    <div class="wl-word-en" style="${k === "sentence" ? "font-size:15.5px;line-height:1.4;" : ""}">${esc(w.w)}${renderFreqSlot(w, k)}</div>
+                    ${phStr ? `<div class="wl-word-ph">${phStr}</div>` : ""}
                   </div>
-                  <button class="btn sm ${mem ? "primary" : ""}" data-wmem="${esc(w.id)}">${mem ? "암기 ✓" : "암기 체크"}</button>
+                  <button class="wl-mem-btn ${mem ? "active" : ""}" data-wmem="${esc(w.id)}">${mem ? "암기 ✓" : "암기"}</button>
+                </div>
+                <div>
+                  <div class="wl-pos-line">${esc(posMeta)}</div>
+                  <div class="wl-meaning">${esc(w.m)}</div>
                 </div>
                 ${ex ? `
-                <div class="suggest-ex">
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;flex-wrap:wrap;">
-                    <span class="tag-chip" style="margin-right:0;">${esc(ex.tag || "생활")}</span>
-                    <div style="display:flex;align-items:center;gap:4px;">
-                      <button class="btn sm" data-cex-play="${esc(ex.en)}" style="min-height:28px;padding:0 8px;font-size:11.5px;">🔊 듣기</button>
+                <div class="wl-ex">
+                  <div class="wl-ex-head">
+                    <span class="wl-ex-tag">${esc(ex.tag || "예문")}${exList.length > 1 ? ` · ${exIdx + 1}/${exList.length}` : ""}</span>
+                    <div class="wl-ex-ctrls">
+                      <button type="button" data-cex-play="${esc(ex.en)}" aria-label="예문 듣기">🔊</button>
                       ${exList.length > 1 ? `
-                        <button class="btn sm" data-cex-prev="${esc(w.id)}" style="min-height:28px;padding:0 7px;font-size:12px;" aria-label="이전 예문">‹</button>
-                        <span class="muted" style="font-size:11px;min-width:26px;text-align:center;">${exIdx + 1}/${exList.length}</span>
-                        <button class="btn sm" data-cex-next="${esc(w.id)}" style="min-height:28px;padding:0 7px;font-size:12px;" aria-label="다음 예문">›</button>
+                        <button type="button" data-cex-prev="${esc(w.id)}" aria-label="이전 예문">‹</button>
+                        <button type="button" data-cex-next="${esc(w.id)}" aria-label="다음 예문">›</button>
                       ` : ""}
                     </div>
                   </div>
-                  <div style="font-weight:600;line-height:1.4;">${esc(ex.en)}</div>
-                  <div class="muted" style="margin-top:2px;">${esc(ex.ko || "")}</div>
+                  <div class="wl-ex-en">${esc(ex.en)}</div>
+                  ${ex.ko ? `<div class="wl-ex-ko">${esc(ex.ko)}</div>` : ""}
                 </div>` : ""}
-                <div class="word-actions" style="gap:6px;flex-wrap:${state.confirmDeleteId === w.id ? "wrap" : "nowrap"};">
-                  <button class="btn sm" data-wplay="${esc(w.w)}" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:12px;white-space:nowrap;">🔊 1회</button>
-                  <button class="btn sm ${state.cardLoopId === w.id ? "danger" : ""}" data-wloop="${esc(w.w)}" data-wloop-id="${esc(w.id)}" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:12px;white-space:nowrap;">${state.cardLoopId === w.id ? "■ 정지" : "🔁 반복"}</button>
-                  <button class="btn sm" data-wedit="${esc(w.id)}" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:12px;white-space:nowrap;">✏️ 수정</button>
+                <div class="wl-actions" style="${state.confirmDeleteId === w.id ? "flex-wrap:wrap;" : ""}">
+                  <button class="wl-act-btn" data-wplay="${esc(w.w)}">🔊 1회</button>
+                  <button class="wl-act-btn ${state.cardLoopId === w.id ? "danger" : ""}" data-wloop="${esc(w.w)}" data-wloop-id="${esc(w.id)}">${state.cardLoopId === w.id ? "■ 정지" : "🔁 반복"}</button>
+                  <button class="wl-act-btn" data-wedit="${esc(w.id)}">✏️ 수정</button>
                   ${state.confirmDeleteId === w.id
-                    ? `<button class="btn sm danger" data-wdel="${esc(w.id)}" style="padding:0 8px;font-size:12px;white-space:nowrap;">정말 삭제</button><button class="btn sm" id="delCancelBtn" style="padding:0 8px;font-size:12px;white-space:nowrap;">취소</button>`
-                    : `<button class="btn sm" data-wdel="${esc(w.id)}" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:12px;white-space:nowrap;">🗑 삭제</button>`}
+                    ? `<button class="wl-act-btn danger" data-wdel="${esc(w.id)}">삭제 확인</button><button class="wl-act-btn" id="delCancelBtn">취소</button>`
+                    : `<button class="wl-act-btn" data-wdel="${esc(w.id)}">🗑 삭제</button>`}
                 </div>
               </div>`;
           }).join("")}
             </div>
-            ${filtered.length > 1 ? `<div class="word-carousel-hint">좌우로 밀어서 다른 단어를 볼 수 있어요</div>` : ""}
+            ${filtered.length > 1 ? `<div class="wl-hint">좌우로 밀어서 다음 단어</div>` : ""}
           ` : `<div class="muted" style="padding:18px;text-align:center;">표시할 단어가 없어요.</div>`}
         </div>
       </div>
