@@ -1393,41 +1393,88 @@ canvas#writeCanvas {
   "use strict";
 
   const DICT = Array.isArray(window.SLIME_DICT) ? window.SLIME_DICT : [];
-  const WORDS_PER_STAGE = 50;
-  const MAX_STAGE = 30;
+  const WORDS_PER_STAGE = 5;
+  const MAX_STAGE = 365;
 
-  const STAGES = [
-    { lv: 1,  name: "알 슬라임",       color: "#9fd8bf", belly: "#d7f2e5", acc: "egg",     aura: 0, desc: "첫 단어를 외울 준비가 됐어요!" },
-    { lv: 2,  name: "아기 젤리",       color: "#79cfa9", belly: "#c9f0dd", acc: "shine",   aura: 0, desc: "말랑말랑 첫 발걸음을 뗐어요." },
-    { lv: 3,  name: "새싹 슬라임",     color: "#5ac48e", belly: "#c2edd6", acc: "sprout",  aura: 0, desc: "머리에 귀여운 새싹이 쏙 자랐어요!" },
-    { lv: 4,  name: "네잎클로버",      color: "#43b87a", belly: "#bfead3", acc: "leaf2",   aura: 0, desc: "행운을 부르는 네잎 슬라임이에요." },
-    { lv: 5,  name: "이슬 슬라임",     color: "#5bb7d9", belly: "#d2effa", acc: "dew",     aura: 0, desc: "맑은 아침 이슬처럼 반짝여요." },
-    { lv: 6,  name: "물방울 요정",     color: "#4ca6e0", belly: "#cde6fa", acc: "bubble",  aura: 0, desc: "톡톡 튀는 생활영어가 익어 가요." },
-    { lv: 7,  name: "구름 슬라임",     color: "#8fb6ec", belly: "#dfecfc", acc: "cloud",   aura: 0, desc: "둥실둥실 영어 감각이 떠오르고 있어요." },
-    { lv: 8,  name: "무지개 방울",     color: "#6ec4b8", belly: "#d4f5f0", acc: "ribbon",  aura: 0, desc: "알록달록 표현이 하나둘 늘어나요!" },
-    { lv: 9,  name: "별빛 슬라임",     color: "#7f8de8", belly: "#dde1fc", acc: "star",    aura: 0, desc: "머리 위에 작은 별빛이 반짝여요." },
-    { lv: 10, name: "민트 기사",       color: "#38b39a", belly: "#c7efe6", acc: "feather", aura: 1, desc: "450단어 돌파! 씩씩한 기사 슬라임!" },
-    { lv: 11, name: "꽃의 요정",       color: "#ec84a9", belly: "#fce0ea", acc: "flower",  aura: 0, desc: "예쁜 꽃 화관을 쓴 정원의 요정이에요." },
-    { lv: 12, name: "복숭아 젤리",     color: "#f29b7f", belly: "#fde3da", acc: "heart",   aura: 0, desc: "달콤한 영어 대화가 술술 나와요." },
-    { lv: 13, name: "크리스탈",        color: "#4ac1c1", belly: "#cef2f2", acc: "crystal", aura: 1, desc: "보석처럼 단단한 어휘력이 생겼어요." },
-    { lv: 14, name: "마법 견습생",     color: "#9f78e6", belly: "#e7dcfa", acc: "hat",     aura: 0, desc: "꼬마 마법 모자를 쓰고 단어 마법 중!" },
-    { lv: 15, name: "보랏빛 현자",     color: "#8464d6", belly: "#e0d6f7", acc: "hatstar", aura: 1, desc: "절반 통과! 깊은 어휘의 힘을 얻었어요." },
-    { lv: 16, name: "하늘 기사",       color: "#4e94d4", belly: "#d6e9fa", acc: "wings",   aura: 0, desc: "날개를 달고 자유롭게 영어 여행!" },
-    { lv: 17, name: "구름 천사",       color: "#7db7ee", belly: "#deeffd", acc: "wingshalo", aura: 1, desc: "문장까지 자연스럽게 들리기 시작해요." },
-    { lv: 18, name: "달빛 슬라임",     color: "#5c609f", belly: "#dcddef", acc: "moon",    aura: 1, desc: "은은한 달빛 아우라가 감돌아요." },
-    { lv: 19, name: "성운 마도사",     color: "#6b55b5", belly: "#e1daf7", acc: "orbit",   aura: 1, desc: "별자리가 슬라임 주위를 맴돌아요." },
-    { lv: 20, name: "에메랄드 용",     color: "#22a07b", belly: "#bfece0", acc: "horns",   aura: 2, desc: "950단어 돌파! 멋진 날개와 뿔이 돋았어요." },
-    { lv: 21, name: "태양 정령",       color: "#f2a93b", belly: "#fdefd0", acc: "sun",     aura: 1, desc: "눈부신 햇살 에너지를 뿜어내요!" },
-    { lv: 22, name: "루비 수호자",     color: "#df5f68", belly: "#fadae0", acc: "crystal", aura: 2, desc: "어떤 영어 문장도 두렵지 않아요." },
-    { lv: 23, name: "사파이어 왕자",   color: "#3f7bd8", belly: "#d5e5fa", acc: "crown1",  aura: 1, desc: "푸른 보석 왕관을 쓴 당당한 모습!" },
-    { lv: 24, name: "벚꽃 신령",       color: "#eb82b8", belly: "#fbe0ee", acc: "flowerwings", aura: 2, desc: "봄바람처럼 부드러운 영어 표현력." },
-    { lv: 25, name: "오로라 슬라임",   color: "#43b5a0", belly: "#d3f5ef", acc: "aurora",  aura: 2, desc: "신비로운 오로라 빛이 감도는 최상위권!" },
-    { lv: 26, name: "은하수 항해사",   color: "#5263bd", belly: "#dbe0f7", acc: "orbitstar", aura: 2, desc: "전 세계 누구와도 대화할 준비 완료!" },
-    { lv: 27, name: "황금 피닉스",     color: "#e69c24", belly: "#fcf0c7", acc: "phoenix", aura: 2, desc: "황금 불꽃 날개를 펼친 전설의 슬라임." },
-    { lv: 28, name: "성좌의 지배자",   color: "#6d4cc9", belly: "#e3daf9", acc: "halocrown", aura: 2, desc: "후광과 왕관을 동시에 지닌 마스터!" },
-    { lv: 29, name: "다이아몬드 신",   color: "#48b9d9", belly: "#d6f3fa", acc: "super",   aura: 3, desc: "최종 진화 직전! 눈부시게 빛나요." },
-    { lv: 30, name: "우주 황제",       color: "#e8a825", belly: "#fdf1cc", acc: "emperor", aura: 3, desc: "최종 30단계 달성! 1,450단어 이상 전설 👑" }
+  function hslToHex(h, s, l) {
+    h = ((h % 360) + 360) % 360;
+    s = Math.max(0, Math.min(100, s)) / 100;
+    l = Math.max(0, Math.min(100, l)) / 100;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    const m = l - c / 2;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    const toHex = v => Math.round((v + m) * 255).toString(16).padStart(2, "0");
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  const DEX_CHAPTERS = [
+    { start: 1,   end: 30,  title: "새싹의 여명",   hue: 150, hues: [148, 178, 198, 130], accs: ["egg", "sprout", "leaf2", "dew", "bubble", "cloud", "ribbon", "star"],            desc: "작은 알에서 깨어나 반짝이는 첫 발걸음이에요." },
+    { start: 31,  end: 60,  title: "꽃빛 정원",     hue: 335, hues: [330, 350, 18, 295],  accs: ["flower", "heart", "ribbon", "dew", "cloud", "star"],                               desc: "향기로운 꽃잎과 달콤한 빛이 피어나요." },
+    { start: 61,  end: 90,  title: "보석의 샘",     hue: 185, hues: [175, 195, 212, 160], accs: ["crystal", "bubble", "dew", "feather", "star"],                                     desc: "투명한 크리스탈과 맑은 보석의 힘을 품었어요." },
+    { start: 91,  end: 120, title: "마법 학원",     hue: 265, hues: [255, 275, 292, 240], accs: ["hat", "hatstar", "star", "crystal", "moon"],                                       desc: "신비로운 단어 마법을 자유롭게 다루기 시작했어요!" },
+    { start: 121, end: 150, title: "하늘 날개",     hue: 208, hues: [200, 215, 190, 228], accs: ["wings", "wingshalo", "cloud", "feather", "ribbon"],                                desc: "부드러운 날개를 펴고 구름 위를 날아올라요." },
+    { start: 151, end: 180, title: "달빛 성운",     hue: 238, hues: [230, 250, 268, 215], accs: ["moon", "orbit", "orbitstar", "wingshalo", "hatstar"],                              desc: "은은한 달빛과 별자리가 주위를 맴돌아요." },
+    { start: 181, end: 210, title: "에메랄드 용",   hue: 158, hues: [148, 168, 182, 136], accs: ["horns", "crystal", "wings", "crown1", "orbit"],                                    desc: "용의 뿔과 눈부신 비늘빛 광채를 얻었어요!" },
+    { start: 211, end: 240, title: "태양과 루비",   hue: 28,  hues: [22, 38, 8, 348],     accs: ["sun", "phoenix", "crown1", "crystal", "heart"],                                    desc: "따스한 태양 에너지와 찬란한 보석 광휘가 넘쳐요." },
+    { start: 241, end: 270, title: "벚꽃 신령",     hue: 325, hues: [315, 336, 346, 295], accs: ["flowerwings", "crown1", "aurora", "wingshalo", "star"],                            desc: "환상적인 꽃날개와 봄바람 오로라가 어우러져요." },
+    { start: 271, end: 300, title: "오로라 은하",   hue: 192, hues: [175, 200, 232, 268], accs: ["aurora", "orbitstar", "wingshalo", "halocrown", "moon"],                           desc: "밤하늘 오로라를 두른 전설의 항해사예요." },
+    { start: 301, end: 330, title: "황금 피닉스",   hue: 42,  hues: [38, 48, 28, 342],    accs: ["phoenix", "halocrown", "sun", "super", "orbitstar"],                               desc: "황금 불꽃 날개를 펼친 신화 속 존재예요." },
+    { start: 331, end: 365, title: "우주 제국",     hue: 272, hues: [262, 288, 322, 44],  accs: ["super", "halocrown", "emperor", "aurora", "orbitstar"],                            desc: "1년의 여정 끝, 영원히 빛나는 최정상 슬라임!" }
   ];
+
+  const STAGE_ADJ = [
+    "꼬마", "말랑", "반짝", "푸른", "맑은", "포근", "새벽", "초롱", "아침", "보슬",
+    "빛나는", "달콤", "산뜻", "은은", "영롱", "고운", "하얀", "금빛", "별빛", "꿈결",
+    "찬란", "신비", "영원", "고귀", "환상", "천상", "은하", "태초", "성스러운", "황제"
+  ];
+  const STAGE_NOUN = [
+    "슬라임", "젤리", "방울", "요정", "정령", "씨앗", "꽃잎", "별조각", "마도사", "기사",
+    "수호자", "사제", "항해사", "무희", "현자", "왕자", "공주", "드래곤", "피닉스", "여제"
+  ];
+
+  const CLASSIC_NAMES = {
+    1: "알 슬라임", 2: "아기 젤리", 3: "새싹 슬라임", 4: "네잎클로버", 5: "이슬 슬라임",
+    10: "민트 기사", 25: "별빛 요정", 50: "장미 공주", 75: "아쿠아 크리스탈", 100: "백일 마도사",
+    150: "하늘 천사", 200: "에메랄드 드래곤", 250: "벚꽃 신령", 300: "은하 오로라", 365: "영원한 우주 황제"
+  };
+
+  function getChapterForLv(lv) {
+    return DEX_CHAPTERS.findIndex(ch => lv >= ch.start && lv <= ch.end);
+  }
+
+  const STAGES = Array.from({ length: MAX_STAGE }, (_, idx) => {
+    const lv = idx + 1;
+    const chIdx = getChapterForLv(lv);
+    const ch = DEX_CHAPTERS[chIdx];
+    const local = lv - ch.start;
+    const hueBase = ch.hues[local % ch.hues.length];
+    const hue = hueBase + ((local * 7) % 17) - 8;
+    const sat = Math.min(92, 46 + Math.round((lv / MAX_STAGE) * 40) + ((lv * 3) % 9));
+    const lit = Math.max(50, Math.min(72, 72 - Math.round((lv / MAX_STAGE) * 16) + ((lv % 5) * 2 - 4)));
+    const color = hslToHex(hue, sat, lit);
+    const color2 = hslToHex(hue + 28 + (lv % 20), Math.min(96, sat + 6), Math.min(82, lit + 10));
+    const belly = hslToHex(hue + 10, Math.max(30, sat - 18), 90);
+    const acc = lv === 1 ? "egg" : (lv === MAX_STAGE ? "emperor" : ch.accs[local % ch.accs.length]);
+    const tier = Math.floor(chIdx);
+    const adj = STAGE_ADJ[(chIdx * 2 + Math.floor(local / 2)) % STAGE_ADJ.length];
+    const noun = STAGE_NOUN[(chIdx + local * 3) % STAGE_NOUN.length];
+    const name = CLASSIC_NAMES[lv] || `${adj} ${noun}`;
+    const desc = lv === 1
+      ? "첫 5단어를 외워 알을 깨워 보세요!"
+      : lv === MAX_STAGE
+        ? "365단계 최종 진화! 1,820단어를 정복한 전설 👑"
+        : (lv % 50 === 0
+          ? `${(lv - 1) * WORDS_PER_STAGE}단어 달성! 눈부신 기념 진화예요!`
+          : ch.desc);
+    return { lv, name, color, color2, belly, acc, aura: Math.min(5, Math.floor(lv / 65)), tier, chIdx, desc };
+  });
 
   // Clean, generic starter words (shown in memory until user edits/deletes; never written on load)
   const STARTER_IDS = ["appreciate", "schedule", "available", "recommend", "comfortable", "habit"];
@@ -1495,143 +1542,192 @@ canvas#writeCanvas {
     return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  // --- Slime 30-stage SVG generator ---
+  // --- Slime 365-stage progressive SVG generator ---
+  let svSvgUid = 0;
   function slimeSvg(lv, size = 152) {
-    const s = STAGES[Math.max(0, Math.min(MAX_STAGE - 1, lv - 1))];
+    const safeLv = Math.max(1, Math.min(MAX_STAGE, lv));
+    const s = STAGES[safeLv - 1];
+    const p = (safeLv - 1) / (MAX_STAGE - 1); // 0.0 ~ 1.0
+    const uid = `sg${safeLv}_${(++svSvgUid) % 9999}`;
     const c = s.color;
+    const c2 = s.color2 || c;
     const b = s.belly;
-    let extra = "";
+    const gold = "#ffd85a";
+    const goldDeep = "#d99216";
+    const accent = hslToHex((safeLv * 37) % 360, 82, 68);
     const acc = s.acc || "shine";
-    if (acc === "egg") {
-      extra = `<path d="M44 68 L54 58 L62 68 L74 56 L84 68 L94 60 L102 70" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>`;
-    } else if (acc === "sprout" || acc === "leaf2") {
-      extra = `<path d="M75 34 Q75 18 75 15" stroke="#2f8f5b" stroke-width="4" stroke-linecap="round"/><path d="M75 20 Q60 10 56 20 Q66 26 75 20" fill="#46b879"/><path d="M75 18 Q90 8 94 18 Q84 24 75 18" fill="#63cf92"/>`;
-      if (acc === "leaf2") extra += `<path d="M75 16 Q64 4 72 4 Q78 8 75 16" fill="#2f8f5b"/>`;
-    } else if (acc === "dew" || acc === "bubble") {
-      extra = `<path d="M75 8 C84 20 86 28 75 32 C64 28 66 20 75 8 Z" fill="#8ce0ff"/>`;
-      if (acc === "bubble") extra += `<circle cx="34" cy="48" r="8" fill="#b7ebff" opacity="0.8"/><circle cx="116" cy="42" r="6" fill="#b7ebff" opacity="0.8"/>`;
-    } else if (acc === "cloud") {
-      extra = `<circle cx="48" cy="40" r="11" fill="#ffffff" opacity="0.9"/><circle cx="102" cy="42" r="10" fill="#ffffff" opacity="0.9"/>`;
-    } else if (acc === "ribbon") {
-      extra = `<path d="M75 34 L54 22 Q50 32 58 38 Z" fill="#f48fb1"/><path d="M75 34 L96 22 Q100 32 92 38 Z" fill="#f48fb1"/><circle cx="75" cy="34" r="5" fill="#ffd85a"/>`;
-    } else if (acc === "star") {
-      extra = `<polygon points="75,8 79,20 92,20 82,27 85,39 75,32 65,39 68,27 58,20 71,20" fill="#ffd85a"/>`;
-    } else if (acc === "feather") {
-      extra = `<path d="M52 38 Q42 10 66 8 Q68 24 52 38 Z" fill="#ffffff" stroke="#228670" stroke-width="2"/><path d="M98 38 Q108 10 84 8 Q82 24 98 38 Z" fill="#ffffff" stroke="#228670" stroke-width="2"/>`;
-    } else if (acc === "flower" || acc === "flowerwings") {
-      extra = `<circle cx="54" cy="40" r="7" fill="#ffd85a"/><circle cx="75" cy="34" r="9" fill="#ffffff"/><circle cx="75" cy="34" r="4" fill="#ffd85a"/><circle cx="96" cy="40" r="7" fill="#ffd85a"/>`;
-      if (acc === "flowerwings") extra += `<path d="M26 78 C4 58 8 36 30 52 Z" fill="#fce4ec" stroke="#d96a9f" stroke-width="2"/><path d="M124 78 C146 58 142 36 120 52 Z" fill="#fce4ec" stroke="#d96a9f" stroke-width="2"/>`;
-    } else if (acc === "heart") {
-      extra = `<path d="M75 34 C66 26 58 16 66 10 C71 6 75 12 75 15 C75 12 79 6 84 10 C92 16 84 26 75 34 Z" fill="#ff748c"/>`;
-    } else if (acc === "hat" || acc === "hatstar") {
-      extra = `<ellipse cx="75" cy="42" rx="34" ry="8" fill="#5e3ea3"/><path d="M52 41 L75 6 L98 41 Z" fill="#7752c4"/><circle cx="75" cy="24" r="4" fill="#ffd85a"/>`;
-      if (acc === "hatstar") extra += `<circle cx="32" cy="34" r="4" fill="#ffd85a"/><circle cx="118" cy="34" r="4" fill="#ffd85a"/>`;
-    } else if (acc === "crystal") {
-      extra = `<polygon points="75,6 88,24 75,40 62,24" fill="#a2f5f5" stroke="#2c9c9c" stroke-width="2"/>`;
-    } else if (acc === "wings" || acc === "wingshalo") {
-      extra = `<path d="M26 78 C2 58 6 36 28 52 C20 56 26 68 34 72 Z" fill="#ffffff" stroke="#4e94d4" stroke-width="2"/><path d="M124 78 C148 58 144 36 122 52 C130 56 124 68 116 72 Z" fill="#ffffff" stroke="#4e94d4" stroke-width="2"/>`;
-      if (acc === "wingshalo") extra += `<ellipse cx="75" cy="18" rx="24" ry="6" fill="none" stroke="#ffd85a" stroke-width="4"/>`;
-    } else if (acc === "moon") {
-      extra = `<ellipse cx="75" cy="20" rx="28" ry="7" fill="none" stroke="#ffd85a" stroke-width="4" opacity="0.9"/><path d="M116 26 A10 10 0 1 0 124 42 A8 8 0 1 1 116 26 Z" fill="#ffe68c"/>`;
-    } else if (acc === "orbit" || acc === "orbitstar") {
-      extra = `<ellipse cx="75" cy="84" rx="64" ry="18" fill="none" stroke="#ffd85a" stroke-width="2.5" stroke-dasharray="6 5" opacity="0.85"/><circle cx="18" cy="76" r="6" fill="#ffd85a"/><circle cx="132" cy="92" r="5" fill="#9de8ff"/>`;
-      if (acc === "orbitstar") extra += `<polygon points="75,6 79,18 92,18 82,25 85,37 75,30 65,37 68,25 58,18 71,18" fill="#ffd85a"/>`;
-    } else if (acc === "horns") {
-      extra = `<path d="M46 46 L34 18 L56 38 Z" fill="#ffe08a" stroke="#b87d0b" stroke-width="2"/><path d="M104 46 L116 18 L94 38 Z" fill="#ffe08a" stroke="#b87d0b" stroke-width="2"/><path d="M24 78 C2 58 6 34 28 50 Z" fill="#a2f5d8" stroke="#1b8a5a" stroke-width="2"/><path d="M126 78 C148 58 144 34 122 50 Z" fill="#a2f5d8" stroke="#1b8a5a" stroke-width="2"/>`;
-    } else if (acc === "sun") {
-      extra = `<circle cx="75" cy="24" r="12" fill="#ffd85a"/><g stroke="#f2a93b" stroke-width="3" stroke-linecap="round"><line x1="75" y1="4" x2="75" y2="9"/><line x1="56" y1="24" x2="60" y2="24"/><line x1="90" y1="24" x2="94" y2="24"/><line x1="62" y1="11" x2="65" y2="14"/><line x1="88" y1="11" x2="85" y2="14"/></g>`;
-    } else if (acc === "aurora") {
-      extra = `<path d="M16 42 Q46 10 75 30 Q104 10 134 42" fill="none" stroke="#80ffe8" stroke-width="6" stroke-linecap="round" opacity="0.65"/><path d="M24 34 Q54 6 75 22 Q96 6 126 34" fill="none" stroke="#b39dff" stroke-width="4" stroke-linecap="round" opacity="0.6"/>`;
-    } else if (acc === "phoenix") {
-      extra = `<path d="M24 82 C-2 54 6 24 32 46 C22 48 28 66 36 74 Z" fill="#ffb74d" stroke="#d84315" stroke-width="2"/><path d="M126 82 C152 54 144 24 118 46 C128 48 122 66 114 74 Z" fill="#ffb74d" stroke="#d84315" stroke-width="2"/><path d="M75 6 L84 26 L75 34 L66 26 Z" fill="#ffd85a"/>`;
-    } else if (acc === "crown1" || acc === "halocrown" || acc === "super" || acc === "emperor") {
-      extra = `<path d="M46 42 L50 18 L66 30 L75 10 L84 30 L100 18 L104 42 Z" fill="#ffd85a" stroke="#b87d0b" stroke-width="2.5" stroke-linejoin="round"/><circle cx="75" cy="26" r="4" fill="#dc5b4e"/>`;
-      if (acc === "halocrown" || acc === "super" || acc === "emperor") {
-        extra += `<ellipse cx="75" cy="14" rx="34" ry="8" fill="none" stroke="#ffe68c" stroke-width="3.5" opacity="0.9"/>`;
-      }
-      if (acc === "super" || acc === "emperor") {
-        extra += `<path d="M24 80 C0 54 6 30 30 48 Z" fill="#ffffff" stroke="#e8a825" stroke-width="2"/><path d="M126 80 C150 54 144 30 120 48 Z" fill="#ffffff" stroke="#e8a825" stroke-width="2"/>`;
-      }
-      if (acc === "emperor") {
-        extra += `<ellipse cx="75" cy="84" rx="68" ry="20" fill="none" stroke="#ffd85a" stroke-width="2.5" stroke-dasharray="5 4"/><circle cx="14" cy="70" r="5" fill="#ffd85a"/><circle cx="136" cy="70" r="5" fill="#ffd85a"/>`;
-      }
-    }
-    if ((s.aura || 0) >= 1) {
-      extra = `<circle cx="75" cy="80" r="${48 + s.aura * 7}" fill="${c}" opacity="${0.08 + s.aura * 0.04}"/>` + extra;
-    }
-    if ((s.aura || 0) >= 2) {
-      extra += `<circle cx="24" cy="30" r="3.5" fill="#ffd85a"/><circle cx="126" cy="32" r="3.5" fill="#ffd85a"/>`;
-    }
 
-    // Progressive visual richness: every level adds strictly more glow, stars, wings, and ornaments
-    const auraRings = [];
-    const ringCount = Math.min(4, Math.floor((lv - 1) / 6));
-    for (let i = 0; i < ringCount; i++) {
-      const rr = 46 + i * 8 + (lv % 3);
-      auraRings.push(`<circle cx="75" cy="80" r="${rr}" fill="none" stroke="${i % 2 === 0 ? c : "#ffd85a"}" stroke-width="${1.2 + i * 0.4}" stroke-dasharray="${i === 0 ? "none" : "5 4"}" opacity="${(0.18 + i * 0.05).toFixed(2)}"/>`);
-    }
-    const glowBg = lv >= 2
-      ? `<circle cx="75" cy="80" r="${Math.min(68, 42 + lv * 0.9).toFixed(1)}" fill="${c}" opacity="${Math.min(0.28, 0.05 + lv * 0.008).toFixed(3)}"/>`
+    // Gradients (gives every slime a glossy jewel/aurora body as it evolves)
+    const defs = `
+      <defs>
+        <linearGradient id="${uid}_body" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${c2}"/>
+          <stop offset="55%" stop-color="${c}"/>
+          <stop offset="100%" stop-color="${safeLv >= 180 ? gold : c}"/>
+        </linearGradient>
+        <radialGradient id="${uid}_aura" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="${safeLv >= 240 ? "#fff4cc" : c2}" stop-opacity="${(0.18 + p * 0.34).toFixed(2)}"/>
+          <stop offset="65%" stop-color="${c}" stop-opacity="${(0.08 + p * 0.16).toFixed(2)}"/>
+          <stop offset="100%" stop-color="${c}" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="${uid}_wing" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="50%" stop-color="${safeLv >= 210 ? "#fff0be" : b}"/>
+          <stop offset="100%" stop-color="${safeLv >= 300 ? "#f7b2e6" : c2}"/>
+        </linearGradient>
+      </defs>`;
+
+    // 1. Background aura glow (grows smoothly from Lv.1 to Lv.365)
+    const bgGlow = safeLv >= 2
+      ? `<circle cx="75" cy="78" r="${(44 + p * 27).toFixed(1)}" fill="url(#${uid}_aura)"/>`
       : "";
 
-    // Progressive sparkles orbiting around the slime (strictly more as lv grows)
+    // 2. Mandala / magic halo rings (more layers & golden geometry at high tiers)
+    let rings = "";
+    const ringCount = Math.min(4, Math.floor(safeLv / 55));
+    for (let i = 0; i < ringCount; i++) {
+      const rr = 46 + i * 7.5;
+      const strokeC = i % 2 === 0 ? c2 : gold;
+      rings += `<circle cx="75" cy="78" r="${rr.toFixed(1)}" fill="none" stroke="${strokeC}" stroke-width="${(1.1 + i * 0.35).toFixed(1)}" stroke-dasharray="${i === 0 ? "none" : "4 4"}" opacity="${(0.24 + i * 0.08).toFixed(2)}"/>`;
+    }
+    if (safeLv >= 270) {
+      let rays = "";
+      const rayN = safeLv >= 330 ? 12 : 8;
+      for (let i = 0; i < rayN; i++) {
+        const ang = (i * 360 / rayN) + (safeLv % 15);
+        rays += `<line x1="75" y1="10" x2="75" y2="24" stroke="${i % 2 === 0 ? gold : "#ffffff"}" stroke-width="2" stroke-linecap="round" opacity="0.7" transform="rotate(${ang} 75 78)"/>`;
+      }
+      rings += rays;
+    }
+
+    // 3. Orbital rings (progressive single -> double -> triple cosmic rings)
+    let orbits = "";
+    if (safeLv >= 45) {
+      orbits += `<ellipse cx="75" cy="86" rx="58" ry="14" fill="none" stroke="${safeLv >= 150 ? gold : c2}" stroke-width="${safeLv >= 220 ? 2.4 : 1.7}" stroke-dasharray="${safeLv >= 120 ? "none" : "6 4"}" opacity="0.72"/>`;
+    }
+    if (safeLv >= 150) {
+      orbits += `<ellipse cx="75" cy="82" rx="64" ry="19" fill="none" stroke="#9de8ff" stroke-width="1.9" stroke-dasharray="5 4" opacity="0.75" transform="rotate(-14 75 82)"/>`;
+    }
+    if (safeLv >= 250) {
+      orbits += `<ellipse cx="75" cy="82" rx="66" ry="21" fill="none" stroke="#ffc6ec" stroke-width="1.8" stroke-dasharray="4 5" opacity="0.8" transform="rotate(15 75 82)"/>`;
+    }
+
+    // 4. Progressive wings (fairy -> angel -> iridescent dual -> golden seraph)
+    let backWings = "";
+    if (safeLv >= 25 && safeLv < 90) {
+      backWings = `<path d="M28 84 C12 70 14 54 30 64 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.5" opacity="0.95"/><path d="M122 84 C138 70 136 54 120 64 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.5" opacity="0.95"/>`;
+    } else if (safeLv >= 90 && safeLv < 190) {
+      backWings = `<path d="M26 84 C2 58 6 34 30 50 C20 56 26 70 34 74 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.9"/><path d="M124 84 C148 58 144 34 120 50 C130 56 124 70 116 74 Z" fill="url(#${uid}_wing)" stroke="${c}" stroke-width="1.9"/>`;
+    } else if (safeLv >= 190 && safeLv < 300) {
+      backWings = `<path d="M26 88 C-4 54 4 20 32 42 C18 48 24 64 36 74 Z" fill="url(#${uid}_wing)" stroke="${goldDeep}" stroke-width="2"/><path d="M124 88 C154 54 146 20 118 42 C132 48 126 64 114 74 Z" fill="url(#${uid}_wing)" stroke="${goldDeep}" stroke-width="2"/>`;
+      backWings += `<path d="M30 94 C8 80 10 62 28 72 Z" fill="#ffffff" opacity="0.9"/><path d="M120 94 C142 80 140 62 122 72 Z" fill="#ffffff" opacity="0.9"/>`;
+    } else if (safeLv >= 300) {
+      backWings = `<path d="M25 88 C-8 50 0 14 34 38 C16 44 22 64 36 74 Z" fill="url(#${uid}_wing)" stroke="${gold}" stroke-width="2.4"/><path d="M125 88 C158 50 150 14 116 38 C134 44 128 64 114 74 Z" fill="url(#${uid}_wing)" stroke="${gold}" stroke-width="2.4"/>`;
+      backWings += `<path d="M28 96 C2 82 4 56 30 68 Z" fill="#ffe6f6" stroke="${gold}" stroke-width="1.4" opacity="0.92"/><path d="M122 96 C148 82 146 56 120 68 Z" fill="#ffe6f6" stroke="${gold}" stroke-width="1.4" opacity="0.92"/>`;
+    }
+
+    // 5. Headpiece accessory
+    let head = "";
+    if (acc === "egg") {
+      head = `<path d="M44 68 L54 58 L62 68 L74 56 L84 68 L94 60 L102 70" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>`;
+    } else if (acc === "sprout" || acc === "leaf2") {
+      head = `<path d="M75 36 Q75 18 75 15" stroke="#2f8f5b" stroke-width="4" stroke-linecap="round"/><path d="M75 21 Q59 10 55 21 Q66 27 75 21" fill="#46b879"/><path d="M75 19 Q91 9 95 19 Q84 25 75 19" fill="#63cf92"/>`;
+      if (acc === "leaf2") head += `<path d="M75 16 Q64 4 72 4 Q78 8 75 16" fill="#2f8f5b"/>`;
+    } else if (acc === "dew" || acc === "bubble") {
+      head = `<path d="M75 8 C84 20 86 29 75 33 C64 29 66 20 75 8 Z" fill="#8ce0ff"/>`;
+      if (acc === "bubble") head += `<circle cx="34" cy="48" r="7.5" fill="#b7ebff" opacity="0.82"/><circle cx="116" cy="42" r="5.5" fill="#b7ebff" opacity="0.82"/>`;
+    } else if (acc === "cloud") {
+      head = `<circle cx="48" cy="40" r="10.5" fill="#ffffff" opacity="0.92"/><circle cx="102" cy="42" r="9.5" fill="#ffffff" opacity="0.92"/>`;
+    } else if (acc === "ribbon") {
+      head = `<path d="M75 36 L54 22 Q50 32 58 39 Z" fill="${accent}"/><path d="M75 36 L96 22 Q100 32 92 39 Z" fill="${accent}"/><circle cx="75" cy="35" r="5" fill="${gold}"/>`;
+    } else if (acc === "star") {
+      head = `<polygon points="75,7 79,19 92,19 82,26 85,38 75,31 65,38 68,26 58,19 71,19" fill="${gold}" stroke="#fff" stroke-width="1"/>`;
+    } else if (acc === "feather") {
+      head = `<path d="M52 38 Q42 10 66 8 Q68 24 52 38 Z" fill="#ffffff" stroke="${c}" stroke-width="2"/><path d="M98 38 Q108 10 84 8 Q82 24 98 38 Z" fill="#ffffff" stroke="${c}" stroke-width="2"/>`;
+    } else if (acc === "flower" || acc === "flowerwings") {
+      head = `<circle cx="54" cy="40" r="7" fill="${accent}"/><circle cx="75" cy="34" r="9" fill="#ffffff"/><circle cx="75" cy="34" r="4" fill="${gold}"/><circle cx="96" cy="40" r="7" fill="${accent}"/>`;
+    } else if (acc === "heart") {
+      head = `<path d="M75 34 C66 26 58 16 66 10 C71 6 75 12 75 15 C75 12 79 6 84 10 C92 16 84 26 75 34 Z" fill="#ff748c"/>`;
+    } else if (acc === "hat" || acc === "hatstar") {
+      head = `<ellipse cx="75" cy="42" rx="34" ry="8" fill="#4f3296"/><path d="M52 41 L75 6 L98 41 Z" fill="#7650c7"/><circle cx="75" cy="24" r="4.5" fill="${gold}"/>`;
+      if (acc === "hatstar") head += `<circle cx="33" cy="34" r="4" fill="${gold}"/><circle cx="117" cy="34" r="4" fill="${gold}"/>`;
+    } else if (acc === "crystal") {
+      head = `<polygon points="75,6 88,24 75,39 62,24" fill="#b7faff" stroke="${c}" stroke-width="2"/>`;
+    } else if (acc === "wings" || acc === "wingshalo") {
+      head = `<ellipse cx="75" cy="18" rx="24" ry="6" fill="none" stroke="${gold}" stroke-width="3.6" opacity="${acc === "wingshalo" ? 0.95 : 0.45}"/>`;
+    } else if (acc === "moon") {
+      head = `<ellipse cx="75" cy="19" rx="27" ry="6.5" fill="none" stroke="${gold}" stroke-width="3.4" opacity="0.9"/><path d="M114 25 A10 10 0 1 0 122 41 A8 8 0 1 1 114 25 Z" fill="#ffe68c"/>`;
+    } else if (acc === "orbit" || acc === "orbitstar") {
+      head = `<polygon points="75,6 79,18 92,18 82,25 85,37 75,30 65,37 68,25 58,18 71,18" fill="${gold}" stroke="#fff" stroke-width="1"/>`;
+    } else if (acc === "horns") {
+      head = `<path d="M46 46 L34 17 L56 38 Z" fill="#ffe08a" stroke="${goldDeep}" stroke-width="2"/><path d="M104 46 L116 17 L94 38 Z" fill="#ffe08a" stroke="${goldDeep}" stroke-width="2"/>`;
+    } else if (acc === "sun") {
+      head = `<circle cx="75" cy="24" r="11" fill="${gold}"/><g stroke="#f5a623" stroke-width="2.8" stroke-linecap="round"><line x1="75" y1="5" x2="75" y2="10"/><line x1="57" y1="24" x2="61" y2="24"/><line x1="89" y1="24" x2="93" y2="24"/><line x1="62" y1="12" x2="65" y2="15"/><line x1="88" y1="12" x2="85" y2="15"/></g>`;
+    } else if (acc === "aurora") {
+      head = `<path d="M16 40 Q46 8 75 28 Q104 8 134 40" fill="none" stroke="#80ffe8" stroke-width="5.5" stroke-linecap="round" opacity="0.72"/><path d="M24 32 Q54 4 75 20 Q96 4 126 32" fill="none" stroke="#d0a4ff" stroke-width="4" stroke-linecap="round" opacity="0.68"/>`;
+    } else if (acc === "phoenix") {
+      head = `<path d="M75 4 L85 26 L75 35 L65 26 Z" fill="${gold}" stroke="#e0582a" stroke-width="1.6"/>`;
+    } else if (acc === "crown1" || acc === "halocrown" || acc === "super" || acc === "emperor") {
+      head = `<path d="M46 42 L50 18 L66 30 L75 9 L84 30 L100 18 L104 42 Z" fill="${gold}" stroke="${goldDeep}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="75" cy="26" r="4" fill="#ff5e7d"/><circle cx="58" cy="30" r="2.6" fill="#ffffff"/><circle cx="92" cy="30" r="2.6" fill="#ffffff"/>`;
+      if (acc === "halocrown" || acc === "super" || acc === "emperor") {
+        head += `<ellipse cx="75" cy="13" rx="34" ry="7.5" fill="none" stroke="#ffe999" stroke-width="3.2" opacity="0.95"/>`;
+      }
+    }
+
+    // 6. Escalating sparkles (1 star at Lv.2 -> 14 dazzling stars at Lv.365)
     const starPts = [
       [24, 34], [126, 36], [18, 66], [132, 68], [32, 18], [118, 20],
-      [14, 96], [136, 94], [48, 12], [102, 12], [10, 50], [140, 50]
+      [14, 96], [136, 94], [48, 12], [102, 12], [10, 50], [140, 50],
+      [42, 114], [108, 114]
     ];
-    const starCount = Math.min(starPts.length, Math.max(0, Math.floor((lv - 1) / 2.4)));
+    const starCount = safeLv === 1 ? 0 : Math.min(starPts.length, 1 + Math.floor(safeLv / 26));
     let sparkles = "";
     for (let i = 0; i < starCount; i++) {
       const [sx, sy] = starPts[i];
-      const sr = (lv >= 20 ? 4.5 : 3.5) + (i % 2);
-      const sc = i % 3 === 0 ? "#ffd85a" : i % 3 === 1 ? "#ffffff" : c;
+      const sr = (safeLv >= 200 ? 4.8 : 3.4) + ((i + safeLv) % 2);
+      const sc = i % 3 === 0 ? gold : i % 3 === 1 ? "#ffffff" : accent;
       sparkles += `<path d="M${sx} ${sy - sr} L${sx + sr * 0.32} ${sy - sr * 0.32} L${sx + sr} ${sy} L${sx + sr * 0.32} ${sy + sr * 0.32} L${sx} ${sy + sr} L${sx - sr * 0.32} ${sy + sr * 0.32} L${sx - sr} ${sy} L${sx - sr * 0.32} ${sy - sr * 0.32} Z" fill="${sc}" opacity="0.95"/>`;
     }
 
-    // Cumulative orbital rings for high tiers
-    let orbits = "";
-    if (lv >= 12) orbits += `<ellipse cx="75" cy="88" rx="60" ry="15" fill="none" stroke="#ffd85a" stroke-width="${lv >= 24 ? 2.6 : 1.8}" stroke-dasharray="${lv >= 20 ? "none" : "6 4"}" opacity="0.72"/>`;
-    if (lv >= 22) orbits += `<ellipse cx="75" cy="84" rx="66" ry="20" fill="none" stroke="#9de8ff" stroke-width="2" stroke-dasharray="5 5" opacity="0.75" transform="rotate(-14 75 84)"/>`;
-    if (lv >= 27) orbits += `<ellipse cx="75" cy="84" rx="68" ry="22" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="3 4" opacity="0.8" transform="rotate(14 75 84)"/>`;
-
-    // Cumulative back wings for mid/high tiers
-    let backWings = "";
-    if (lv >= 8 && lv < 16) {
-      backWings = `<path d="M28 84 C12 70 14 54 30 64 Z" fill="#ffffff" stroke="${c}" stroke-width="1.6" opacity="0.92"/><path d="M122 84 C138 70 136 54 120 64 Z" fill="#ffffff" stroke="${c}" stroke-width="1.6" opacity="0.92"/>`;
-    } else if (lv >= 16 && lv < 24) {
-      backWings = `<path d="M26 84 C2 58 6 34 30 50 C20 56 26 70 34 74 Z" fill="#ffffff" stroke="${c}" stroke-width="2"/><path d="M124 84 C148 58 144 34 120 50 C130 56 124 70 116 74 Z" fill="#ffffff" stroke="${c}" stroke-width="2"/>`;
-    } else if (lv >= 24) {
-      backWings = `<path d="M26 88 C-6 54 2 18 32 42 C18 46 24 64 36 74 Z" fill="#fff7d6" stroke="#e8a825" stroke-width="2.2"/><path d="M124 88 C156 54 148 18 118 42 C132 46 126 64 114 74 Z" fill="#fff7d6" stroke="#e8a825" stroke-width="2.2"/>`;
-      backWings += `<path d="M30 94 C6 80 8 60 28 70 Z" fill="#ffffff" opacity="0.9"/><path d="M120 94 C144 80 142 60 122 70 Z" fill="#ffffff" opacity="0.9"/>`;
+    // 7. Crown gems / floating petals at mid-high stages
+    let petals = "";
+    if (safeLv >= 60) {
+      const petalN = Math.min(6, Math.floor((safeLv - 30) / 55));
+      for (let i = 0; i < petalN; i++) {
+        const px = 22 + ((i * 29 + safeLv * 7) % 106);
+        const py = 18 + ((i * 31 + safeLv * 11) % 36);
+        petals += `<circle cx="${px}" cy="${py}" r="${(2 + (i % 2)).toFixed(1)}" fill="${i % 2 === 0 ? "#ffd1ea" : "#fff5b8"}" opacity="0.85"/>`;
+      }
     }
 
-    // Progressive eye shine
-    const eyeSpark = lv >= 15
-      ? `<circle cx="60" cy="81" r="2.4" fill="#ffffff"/><circle cx="56" cy="86" r="1.3" fill="#ffd85a"/><circle cx="94" cy="81" r="2.4" fill="#ffffff"/><circle cx="90" cy="86" r="1.3" fill="#ffd85a"/>`
-      : `<circle cx="60" cy="82" r="2" fill="#ffffff"/><circle cx="94" cy="82" r="2" fill="#ffffff"/>`;
+    const extra = bgGlow + rings + orbits + backWings + sparkles + petals;
 
-    const collarGem = lv >= 5
-      ? `<polygon points="75,${lv >= 18 ? 105 : 107} ${75 + Math.min(7, 3 + lv * 0.14)},${112} 75,${117} ${75 - Math.min(7, 3 + lv * 0.14)},${112}" fill="${lv >= 20 ? "#ffd85a" : "#ffffff"}" stroke="${c}" stroke-width="1.4" opacity="0.95"/>`
+    const bodyPath = safeLv === 1
+      ? `<ellipse cx="75" cy="84" rx="42" ry="48" fill="url(#${uid}_body)" stroke="rgba(23,51,43,0.14)" stroke-width="2"/>`
+      : `<path d="M26 96 C26 52 50 38 75 38 C100 38 124 52 124 96 C124 118 106 126 75 126 C44 126 26 118 26 96 Z" fill="url(#${uid}_body)" stroke="${safeLv >= 200 ? "rgba(232,168,37,0.68)" : safeLv >= 90 ? "rgba(255,255,255,0.6)" : "rgba(23,51,43,0.14)"}" stroke-width="${safeLv >= 200 ? 3 : 2}"/>`;
+
+    const eyeSpark = safeLv >= 100
+      ? `<circle cx="60" cy="81" r="2.6" fill="#ffffff"/><circle cx="56" cy="86" r="1.4" fill="${gold}"/><circle cx="94" cy="81" r="2.6" fill="#ffffff"/><circle cx="90" cy="86" r="1.4" fill="${gold}"/>`
+      : `<circle cx="60" cy="82" r="2.1" fill="#ffffff"/><circle cx="94" cy="82" r="2.1" fill="#ffffff"/>`;
+
+    const collarGem = safeLv >= 10
+      ? `<polygon points="75,${safeLv >= 150 ? 104 : 107} ${(75 + Math.min(8, 3.5 + p * 4.5)).toFixed(1)},112 75,${(116 + p * 2.5).toFixed(1)} ${(75 - Math.min(8, 3.5 + p * 4.5)).toFixed(1)},112" fill="${safeLv >= 180 ? gold : safeLv >= 60 ? accent : "#ffffff"}" stroke="${safeLv >= 180 ? goldDeep : c}" stroke-width="1.4" opacity="0.96"/>`
       : "";
-
-    extra = glowBg + auraRings.join("") + orbits + backWings + extra + sparkles;
-
-    const bodyPath = lv === 1
-      ? `<ellipse cx="75" cy="84" rx="42" ry="48" fill="${c}" stroke="rgba(23,51,43,0.14)" stroke-width="2"/>`
-      : `<path d="M26 96 C26 52 50 38 75 38 C100 38 124 52 124 96 C124 118 106 126 75 126 C44 126 26 118 26 96 Z" fill="${c}" stroke="${lv >= 20 ? "rgba(232,168,37,0.55)" : "rgba(23,51,43,0.14)"}" stroke-width="${lv >= 20 ? 3 : 2}"/>`;
 
     return `
       <svg width="${size}" height="${Math.round(size * 0.9)}" viewBox="0 0 150 135" aria-label="${esc(s.name)}">
-        <ellipse cx="75" cy="126" rx="${Math.min(54, 44 + lv * 0.3).toFixed(1)}" ry="7" fill="rgba(23,51,43,0.12)"/>
+        ${defs}
+        <ellipse cx="75" cy="126" rx="${(44 + p * 10).toFixed(1)}" ry="7" fill="rgba(23,51,43,0.12)"/>
         ${extra}
         ${bodyPath}
         <ellipse cx="75" cy="100" rx="30" ry="18" fill="${b}" opacity="0.72"/>
-        <ellipse cx="52" cy="60" rx="10" ry="6" fill="#ffffff" opacity="0.58" transform="rotate(-22 52 60)"/>
+        <ellipse cx="52" cy="60" rx="10" ry="6" fill="#ffffff" opacity="0.62" transform="rotate(-22 52 60)"/>
+        ${head}
         <circle cx="58" cy="84" r="5.5" fill="#17332b"/>
         <circle cx="92" cy="84" r="5.5" fill="#17332b"/>
         ${eyeSpark}
-        <ellipse cx="47" cy="92" rx="6.5" ry="3.8" fill="#f39ca3" opacity="0.6"/>
-        <ellipse cx="103" cy="92" rx="6.5" ry="3.8" fill="#f39ca3" opacity="0.6"/>
+        <ellipse cx="47" cy="92" rx="6.5" ry="3.8" fill="#f39ca3" opacity="0.62"/>
+        <ellipse cx="103" cy="92" rx="6.5" ry="3.8" fill="#f39ca3" opacity="0.62"/>
         <path d="M67 93 Q75 101 83 93" fill="none" stroke="#17332b" stroke-width="3" stroke-linecap="round"/>
         ${collarGem}
       </svg>`;
@@ -1847,23 +1943,43 @@ canvas#writeCanvas {
 
       <div class="card" style="margin-top:14px;">
         <h3 class="card-title">
-          <span>30단계 슬라임 진화 도감</span>
-          <span class="muted">50단어마다 진화</span>
+          <span>365단계 슬라임 진화 도감</span>
+          <span class="muted">5단어마다 진화</span>
         </h3>
-        <div class="dex-grid">
-          ${STAGES.map(st => {
-            const req = (st.lv - 1) * WORDS_PER_STAGE;
-            const unlocked = p.memCount >= req;
-            return `
-              <div class="dex-item ${unlocked ? "unlocked" : "locked"}">
-                ${slimeSvg(st.lv, 60)}
-                <span class="dx-name">Lv.${st.lv} ${esc(st.name)}</span>
-                <span class="dx-req">${req}단어</span>
-              </div>`;
+        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px;scrollbar-width:none;">
+          ${DEX_CHAPTERS.map((ch, idx) => {
+            const curCh = state.dexChapter != null ? state.dexChapter : getChapterForLv(p.stage.lv);
+            const active = idx === curCh;
+            return `<button class="btn sm ${active ? "primary" : ""}" data-dexch="${idx}" style="flex-shrink:0;padding:0 10px;font-size:12px;white-space:nowrap;">Lv.${ch.start}~${ch.end}</button>`;
           }).join("")}
         </div>
+        ${(() => {
+          const curCh = state.dexChapter != null ? state.dexChapter : getChapterForLv(p.stage.lv);
+          const ch = DEX_CHAPTERS[curCh];
+          return `
+            <div class="muted" style="margin-bottom:8px;font-weight:600;">${curCh + 1}장 · ${esc(ch.title)} (${esc(ch.desc)})</div>
+            <div class="dex-grid">
+              ${STAGES.slice(ch.start - 1, ch.end).map(st => {
+                const req = (st.lv - 1) * WORDS_PER_STAGE;
+                const unlocked = p.memCount >= req;
+                return `
+                  <div class="dex-item ${unlocked ? "unlocked" : "locked"}">
+                    ${slimeSvg(st.lv, 60)}
+                    <span class="dx-name">Lv.${st.lv} ${esc(st.name)}</span>
+                    <span class="dx-req">${req}단어</span>
+                  </div>`;
+              }).join("")}
+            </div>`;
+        })()}
       </div>
     `;
+
+    el.querySelectorAll("[data-dexch]").forEach(b => {
+      b.addEventListener("click", () => {
+        state.dexChapter = Number(b.dataset.dexch);
+        renderSlime();
+      });
+    });
 
     el.querySelector("#slimeHeroTap").addEventListener("click", e => {
       const box = e.currentTarget;
