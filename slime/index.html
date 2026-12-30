@@ -3073,7 +3073,7 @@ canvas#writeCanvas {
         ${inputPaneHtml}
         <div id="suggestBox"></div>
 
-        <details style="margin-top:12px;">
+        <details id="customAddDetails" style="margin-top:12px;">
           <summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-muted);padding:4px 0;">단어·숙어·문장 직접 추가하기</summary>
           <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
             <button class="btn sm ${state.customKind === "auto" ? "active" : ""}" data-ckind="auto">자동</button>
@@ -3235,21 +3235,52 @@ canvas#writeCanvas {
       }
     }
 
+    function openCustomAddWithQuery(rawQ) {
+      const det = el.querySelector("#customAddDetails");
+      const custEn = el.querySelector("#custEn");
+      const custKo = el.querySelector("#custKo");
+      if (!det) return;
+      det.open = true;
+      const qVal = (rawQ || state.queryText || "").trim();
+      const qLang = detectQueryLang(qVal);
+      if (qVal) {
+        if (qLang === "ko" && custKo) custKo.value = qVal;
+        else if (custEn) custEn.value = qVal;
+      }
+      det.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => {
+        if (qLang === "ko" && custEn) custEn.focus();
+        else if (custKo) custKo.focus();
+      }, 220);
+    }
+
     function renderSuggestBox() {
       const box = el.querySelector("#suggestBox");
-      if (!state.queryText.trim()) { box.innerHTML = ""; return; }
+      const rawQ = state.queryText.trim();
+      if (!rawQ) { box.innerHTML = ""; return; }
       if (state.liveLoading) {
         box.innerHTML = `<div class="loading-banner">온라인 사전에서 뜻과 생활영어 예문을 찾는 중이에요...</div>`;
         return;
       }
       const list = getDisplaySuggestions();
+      const qLow = rawQ.toLowerCase();
+      const hasExact = list.some(d => (d.w || "").trim().toLowerCase() === qLow || (d.m || "").trim().toLowerCase() === qLow);
+      const qShort = rawQ.length > 18 ? rawQ.slice(0, 18) + "…" : rawQ;
+      const manualBarHtml = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:9px 11px;border-radius:12px;background:#F6F4FF;border:1px dashed #CBC3F7;">
+          <span style="font-size:12px;color:#5D5A74;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">찾는 표현이 없나요?</span>
+          <button type="button" class="btn sm" id="quickCustomAddBtn" style="flex-shrink:0;background:#FFFFFF;border-color:#B7AEEB;color:var(--accent);font-weight:700;white-space:nowrap;padding:6px 10px;">+ "${esc(qShort)}" 직접 추가</button>
+        </div>`;
+
       if (!list.length) {
         const msg = state.liveError || `내장 사전엔 없어요. 오른쪽 "검색"을 눌러 온라인 사전에서 바로 찾아보세요!`;
-        box.innerHTML = `<div class="muted" style="margin-top:8px;">${esc(msg)}</div>`;
+        box.innerHTML = `<div class="muted" style="margin-top:8px;">${esc(msg)}</div>${manualBarHtml}`;
+        const qb = box.querySelector("#quickCustomAddBtn");
+        if (qb) qb.addEventListener("click", () => openCustomAddWithQuery(rawQ));
         return;
       }
-      const isLive = state.liveQuery.toLowerCase() === state.queryText.trim().toLowerCase() && Array.isArray(state.liveResults) && state.liveResults.length > 0;
-      box.innerHTML = `<div class="suggest-list">${list.map((d, li) => {
+      const isLive = state.liveQuery.toLowerCase() === qLow && Array.isArray(state.liveResults) && state.liveResults.length > 0;
+      box.innerHTML = `${hasExact ? "" : manualBarHtml}<div class="suggest-list">${list.map((d, li) => {
         const exArr = Array.isArray(d.ex) ? d.ex : [];
         const ex = exArr.length ? exArr[(state.suggestExIdx[d.w] || 0) % exArr.length] : null;
         return `
@@ -3275,6 +3306,9 @@ canvas#writeCanvas {
             </div>
           </div>`;
       }).join("")}</div>`;
+
+      const qb = box.querySelector("#quickCustomAddBtn");
+      if (qb) qb.addEventListener("click", () => openCustomAddWithQuery(rawQ));
 
       box.querySelectorAll("[data-ex-next]").forEach(b => {
         b.addEventListener("click", () => {
