@@ -1330,6 +1330,173 @@ canvas#writeCanvas {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.35; transform: scale(0.75); }
 }
+
+/* ==================== SLIME BOSS BATTLE ==================== */
+.battle-arena {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 16px 14px 12px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #ede9fe 0%, #f7f4ff 55%, #e5e0fb 100%);
+  border: 1.5px solid #d5cdfa;
+  overflow: hidden;
+  min-height: 152px;
+}
+.battle-arena::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 22px;
+  background: radial-gradient(ellipse at center, rgba(108,92,231,0.18) 0%, transparent 72%);
+  pointer-events: none;
+}
+.battle-side {
+  position: relative;
+  z-index: 2;
+  width: 44%;
+  text-align: center;
+}
+.battle-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+.battle-badge.hero { background: #e8f8f0; color: #198754; border: 1px solid #a9e5c6; }
+.battle-badge.boss { background: #ffeef0; color: #d92d45; border: 1px solid #f7b6c0; }
+.battle-vs {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-display, inherit);
+  font-size: 18px;
+  font-weight: 900;
+  color: #6c5ce7;
+  padding-bottom: 34px;
+  text-shadow: 0 2px 0 #fff;
+}
+.hp-wrap {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.85);
+  border: 1px solid rgba(217,45,69,0.28);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.hp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff5e6c, #ff9a3c);
+  transition: width 0.28s cubic-bezier(.22,1,.36,1);
+}
+.hp-text {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #c92a42;
+  margin-top: 2px;
+}
+.battle-slime {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 92px;
+}
+.battle-slime svg { max-width: 100%; height: auto; }
+.boss-flip svg { transform: scaleX(-1); }
+
+@keyframes svHeroDash {
+  0%   { transform: translateX(0) scale(1); }
+  45%  { transform: translateX(46px) scale(1.16) rotate(8deg); }
+  70%  { transform: translateX(30px) scale(1.06); }
+  100% { transform: translateX(0) scale(1); }
+}
+@keyframes svBossHit {
+  0%   { transform: translateX(0) scale(1); filter: brightness(1); }
+  25%  { transform: translateX(10px) scale(0.92); filter: brightness(1.8) saturate(2); }
+  50%  { transform: translateX(-8px) scale(0.96); filter: brightness(1.5); }
+  75%  { transform: translateX(6px) scale(0.98); filter: brightness(1.2); }
+  100% { transform: translateX(0) scale(1); filter: brightness(1); }
+}
+@keyframes svBossDefeat {
+  0%   { transform: scale(1) rotate(0); opacity: 1; }
+  40%  { transform: scale(1.15) rotate(-10deg); filter: brightness(2); opacity: 0.9; }
+  100% { transform: scale(0.25) rotate(28deg); opacity: 0; }
+}
+@keyframes svSlashPop {
+  0%   { transform: translate(-50%, -50%) scale(0.3) rotate(-20deg); opacity: 1; }
+  60%  { transform: translate(-50%, -50%) scale(1.35) rotate(12deg); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(1.7) rotate(20deg); opacity: 0; }
+}
+@keyframes svDmgFloat {
+  0%   { transform: translate(-50%, 0) scale(0.75); opacity: 1; }
+  35%  { transform: translate(-50%, -18px) scale(1.18); opacity: 1; }
+  100% { transform: translate(-50%, -44px) scale(0.95); opacity: 0; }
+}
+@keyframes svTileShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+
+.hero-dash { animation: svHeroDash 0.36s ease-out; }
+.boss-hit  { animation: svBossHit 0.38s ease-out; }
+.boss-defeat { animation: svBossDefeat 0.55s ease-in forwards; }
+.tile-shake { animation: svTileShake 0.3s ease-in-out; background: #ffe5e8 !important; border-color: #ff5e6c !important; color: #c92a42 !important; }
+
+.slash-fx {
+  position: absolute;
+  left: 75%;
+  top: 52%;
+  z-index: 6;
+  font-size: 40px;
+  pointer-events: none;
+  animation: svSlashPop 0.42s ease-out forwards;
+}
+.dmg-pop {
+  position: absolute;
+  left: 74%;
+  top: 30%;
+  z-index: 7;
+  font-size: 16px;
+  font-weight: 900;
+  color: #e03131;
+  text-shadow: 0 2px 0 #fff, 0 0 8px rgba(255,94,108,0.5);
+  pointer-events: none;
+  white-space: nowrap;
+  animation: svDmgFloat 0.62s ease-out forwards;
+}
+.battle-combo {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #6c5ce7;
+  background: #f0edff;
+  border: 1px solid #d2c8ff;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.tile-grid-25 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  margin: 12px auto 14px;
+  max-width: 340px;
+}
+.tile-grid-25 .letter-tile {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  font-size: 19px;
+  font-weight: 800;
+  border-radius: 12px;
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#6C5CE7">
@@ -3240,7 +3407,52 @@ canvas#writeCanvas {
     });
   }
 
-  // ==================== 4. ALPHABET GAME ====================
+  // ==================== 4. SLIME BOSS BATTLE (5x5 / 25 TILES) ====================
+  function playBattleSfx(kind) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!window.__svAudioCtx) window.__svAudioCtx = new AC();
+      const ctx = window.__svAudioCtx;
+      if (ctx.state === "suspended") ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      const now = ctx.currentTime;
+      if (kind === "hit") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.11);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.start(now); osc.stop(now + 0.14);
+      } else if (kind === "win") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(523, now);
+        osc.frequency.setValueAtTime(659, now + 0.09);
+        osc.frequency.setValueAtTime(784, now + 0.18);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.start(now); osc.stop(now + 0.38);
+      } else if (kind === "miss") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(170, now);
+        osc.frequency.linearRampToValueAtTime(120, now + 0.12);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now); osc.stop(now + 0.15);
+      }
+    } catch {}
+  }
+
+  function getBossStage() {
+    const p = getProgress();
+    const seed = (p.memCount * 13 + (state.bossSeed || 0) * 19 + 25) % MAX_STAGE;
+    const bossLv = seed === 0 ? 15 : seed + 1;
+    return STAGES[Math.max(0, Math.min(MAX_STAGE - 1, bossLv - 1))];
+  }
+
   function setupGameRound() {
     const words = loadWords();
     if (!words.length) { state.gameWord = null; return; }
@@ -3250,11 +3462,10 @@ canvas#writeCanvas {
     const clean = pick.w.replace(/[^a-zA-Z]/g, "").toLowerCase();
     const alphabet = "abcdefghijklmnopqrstuvwxyz";
     const chars = clean.split("");
-    const extraCount = Math.max(3, Math.min(6, 12 - chars.length));
-    for (let i = 0; i < extraCount; i++) {
+    const targetTotal = Math.max(25, chars.length);
+    while (chars.length < targetTotal) {
       chars.push(alphabet[Math.floor(Math.random() * alphabet.length)]);
     }
-    // Fisher-Yates shuffle
     for (let i = chars.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [chars[i], chars[j]] = [chars[j], chars[i]];
@@ -3263,9 +3474,41 @@ canvas#writeCanvas {
     state.gameTiles = chars.map((ch, idx) => ({ id: idx, ch, used: false }));
     state.gameSlots = clean.split("").map(ch => ({ target: ch, filled: "" }));
     state.gameWrongIdx = -1;
+    state.gameWrongTileId = -1;
     state.gameSolved = false;
     state.gameHintUsed = false;
     state.gameEvolvedMsg = "";
+    state.bossCombo = 0;
+    state.bossStage = getBossStage();
+    state.bossMaxHp = clean.length;
+    state.bossHp = clean.length;
+    state.battleFx = null;
+  }
+
+  function triggerAttackFx(dmgText) {
+    const arena = document.querySelector("#battleArena");
+    const heroEl = document.querySelector("#heroSlimeBox");
+    const bossEl = document.querySelector("#bossSlimeBox");
+    if (!arena || !heroEl || !bossEl) return;
+
+    heroEl.classList.remove("hero-dash");
+    bossEl.classList.remove("boss-hit");
+    void heroEl.offsetWidth;
+    heroEl.classList.add("hero-dash");
+    bossEl.classList.add("boss-hit");
+
+    const icons = ["💥", "⚡", "✨", "🔥", "🌟"];
+    const fx = document.createElement("div");
+    fx.className = "slash-fx";
+    fx.textContent = icons[Math.floor(Math.random() * icons.length)];
+    arena.appendChild(fx);
+    setTimeout(() => fx.remove(), 450);
+
+    const dmg = document.createElement("div");
+    dmg.className = "dmg-pop";
+    dmg.textContent = dmgText;
+    arena.appendChild(dmg);
+    setTimeout(() => dmg.remove(), 650);
   }
 
   function renderGame() {
@@ -3273,47 +3516,73 @@ canvas#writeCanvas {
     if (!state.gameWord) setupGameRound();
     const p = getProgress();
     if (!state.gameWord) {
-      el.innerHTML = `<div class="card"><p class="sub">게임할 단어를 먼저 추가해 주세요!</p><button class="btn primary" id="gAdd">단어 추가</button></div>`;
+      el.innerHTML = `<div class="card"><p class="sub">배틀할 단어를 먼저 추가해 주세요!</p><button class="btn primary" id="gAdd">단어 추가</button></div>`;
       el.querySelector("#gAdd").addEventListener("click", () => setTab("words"));
       return;
     }
 
     const w = state.gameWord;
+    const boss = state.bossStage || getBossStage();
+    const maxHp = Math.max(1, state.bossMaxHp || state.gameSlots.length);
+    const curHp = state.gameSolved ? 0 : Math.max(0, state.bossHp != null ? state.bossHp : maxHp);
+    const hpPct = Math.round((curHp / maxHp) * 100);
+    const combo = state.bossCombo || 0;
+
     el.innerHTML = `
       <div class="card" style="text-align:center;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span class="muted">알파벳 찾기 게임</span>
-          <span class="stat-pill" style="padding:4px 10px;font-size:12px;">Lv.${p.stage.lv} ${esc(p.stage.name)}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-weight:800;font-size:14px;color:var(--ink);">⚔️ 슬라임 보스 배틀</span>
+          ${combo >= 2
+            ? `<span class="battle-combo">🔥 ${combo} 콤보!</span>`
+            : `<span class="muted">알파벳 1개 = 1공격</span>`}
         </div>
 
-        <div class="slime-art ${state.gameSolved ? "happy" : ""}" style="margin:0 auto;width:120px;height:108px;">
-          ${slimeSvg(p.stage.lv, 114)}
+        <div class="battle-arena" id="battleArena">
+          <div class="battle-side">
+            <span class="battle-badge hero">내 슬라임 · Lv.${p.stage.lv}</span>
+            <div class="battle-slime ${state.gameSolved ? "happy" : ""}" id="heroSlimeBox">
+              ${slimeSvg(p.stage.lv, 92)}
+            </div>
+          </div>
+          <div class="battle-vs">VS</div>
+          <div class="battle-side">
+            <span class="battle-badge boss">BOSS · Lv.${boss.lv}</span>
+            <div class="battle-slime boss-flip ${state.gameSolved ? "boss-defeat" : ""}" id="bossSlimeBox">
+              ${slimeSvg(boss.lv, 92)}
+            </div>
+            <div class="hp-wrap"><div class="hp-fill" style="width:${hpPct}%;"></div></div>
+            <div class="hp-text">${state.gameSolved ? "격파 완료!" : `HP ${curHp} / ${maxHp}`}</div>
+          </div>
         </div>
 
-        <div style="font-size:19px;font-weight:700;margin-top:4px;color:var(--ink);">${esc(w.m)}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;">
+          상대: <strong style="color:#c92a42;">${esc(boss.name)}</strong> (암기 시 다음 보스 등장!)
+        </div>
+
+        <div style="font-size:20px;font-weight:800;margin-top:8px;color:var(--ink);">${esc(w.m)}</div>
         ${w.pos ? `<div class="muted">${esc(w.pos)} · ${state.gameSlots.length}글자</div>` : ""}
 
-        <div class="game-slots">
+        <div class="game-slots" style="margin-top:10px;">
           ${state.gameSlots.map((sl, i) => `
             <span class="g-slot ${sl.filled ? "filled" : ""} ${state.gameWrongIdx === i ? "wrong" : ""}">${esc(sl.filled)}</span>
           `).join("")}
         </div>
 
-        <div class="tile-grid">
+        <div class="tile-grid-25">
           ${state.gameTiles.map(t => `
-            <button class="letter-tile ${t.used ? "used" : ""}" data-tile="${t.id}">${esc(t.ch)}</button>
+            <button class="letter-tile ${t.used ? "used" : ""} ${state.gameWrongTileId === t.id ? "tile-shake" : ""}" data-tile="${t.id}">${esc(t.ch)}</button>
           `).join("")}
         </div>
 
         <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
-          <button class="btn sm" id="gHintBtn" ${state.gameSolved ? "disabled" : ""}>💡 힌트 1글자</button>
-          <button class="btn sm" id="gPlayBtn">🔊 발음 힌트</button>
-          <button class="btn primary sm" id="gNextBtn">${state.gameSolved ? "다음 단어 ›" : "문제 바꾸기"}</button>
+          <button class="btn sm" id="gHintBtn" ${state.gameSolved ? "disabled" : ""}>💡 힌트</button>
+          <button class="btn sm" id="gPlayBtn">🔊 발음</button>
+          <button class="btn primary sm" id="gNextBtn">${state.gameSolved ? "⚔️ 다음 보스 도전 ›" : "문제 바꾸기"}</button>
         </div>
 
         ${state.gameSolved ? `
-          <div class="game-banner">
-            정답! <strong>${esc(w.w)}</strong> 암기 완료!
+          <div class="game-banner" style="margin-top:10px;">
+            🎉 보스 격파! <strong>${esc(w.w)}</strong> 암기 완료!
             ${state.gameEvolvedMsg ? `<div style="margin-top:4px;color:var(--accent);font-weight:700;">${esc(state.gameEvolvedMsg)}</div>` : ""}
           </div>` : ""}
       </div>
@@ -3332,24 +3601,43 @@ canvas#writeCanvas {
           tile.used = true;
           state.gameSlots[nextIdx].filled = tile.ch;
           state.gameWrongIdx = -1;
-          if (state.gameSlots.every(sl => sl.filled)) {
+          state.gameWrongTileId = -1;
+          state.bossCombo = (state.bossCombo || 0) + 1;
+          state.bossHp = state.gameSlots.filter(sl => !sl.filled).length;
+          const solvedNow = state.bossHp === 0;
+          if (solvedNow) {
             const beforeLv = getProgress().stage.lv;
             setMemorized(w.id, true);
             const after = getProgress();
             state.gameSolved = true;
+            state.bossSeed = (state.bossSeed || 0) + 1;
             if (after.stage.lv > beforeLv) {
-              state.gameEvolvedMsg = `🎊 축하해요! 슬라임이 Lv.${after.stage.lv} ${after.stage.name}(으)로 진화했어요!`;
+              state.gameEvolvedMsg = `🎊 축하해요! 내 슬라임이 Lv.${after.stage.lv} ${after.stage.name}(으)로 진화했어요!`;
             } else {
               const left = after.stage.lv === MAX_STAGE ? 0 : WORDS_PER_STAGE - after.inStage;
-              state.gameEvolvedMsg = left > 0 ? `다음 진화까지 ${left}단어 남았어요!` : "최종 진화 슬라임과 함께 중!";
+              state.gameEvolvedMsg = left > 0 ? `다음 레벨 진화까지 ${left}단어 남았어요!` : "최종 365레벨 슬라임과 함께 중!";
             }
+            playBattleSfx("win");
+            renderGame();
+            triggerAttackFx("💥 KO!");
             speakRepeat(w.w, 1, 0.95);
+          } else {
+            playBattleSfx("hit");
+            const dmgText = state.bossCombo >= 3 ? `⚡ ${state.bossCombo} COMBO!` : "-1 HIT!";
+            renderGame();
+            triggerAttackFx(dmgText);
           }
-          renderGame();
         } else {
+          state.bossCombo = 0;
           state.gameWrongIdx = nextIdx;
+          state.gameWrongTileId = tileId;
+          playBattleSfx("miss");
           renderGame();
-          setTimeout(() => { state.gameWrongIdx = -1; renderGame(); }, 350);
+          setTimeout(() => {
+            state.gameWrongIdx = -1;
+            state.gameWrongTileId = -1;
+            renderGame();
+          }, 340);
         }
       });
     });
@@ -3364,17 +3652,29 @@ canvas#writeCanvas {
         tile.used = true;
         state.gameSlots[nextIdx].filled = tile.ch;
         state.gameHintUsed = true;
-        if (state.gameSlots.every(sl => sl.filled)) {
+        state.bossHp = state.gameSlots.filter(sl => !sl.filled).length;
+        if (state.bossHp === 0) {
           setMemorized(w.id, true);
           state.gameSolved = true;
+          state.bossSeed = (state.bossSeed || 0) + 1;
+          playBattleSfx("win");
+          renderGame();
+          triggerAttackFx("💥 KO!");
           speakRepeat(w.w, 1, 0.95);
+        } else {
+          playBattleSfx("hit");
+          renderGame();
+          triggerAttackFx("💡 -1!");
         }
-        renderGame();
       }
     });
 
     el.querySelector("#gPlayBtn").addEventListener("click", () => speakRepeat(w.w, 1, 0.9));
-    el.querySelector("#gNextBtn").addEventListener("click", () => { setupGameRound(); renderGame(); });
+    el.querySelector("#gNextBtn").addEventListener("click", () => {
+      if (!state.gameSolved) state.bossSeed = (state.bossSeed || 0) + 1;
+      setupGameRound();
+      renderGame();
+    });
   }
 
   // ==================== 5. LISTEN LOOP PLAYER ====================
