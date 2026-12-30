@@ -3494,7 +3494,8 @@ canvas#writeCanvas {
   }
 
   function setupGameRound() {
-    const words = loadWords();
+    const allWords = loadWords();
+    const words = allWords.filter(w => detectKind(w.w) === "word" && w.w.replace(/[^a-zA-Z]/g, "").length >= 2);
     if (!words.length) { state.gameWord = null; return; }
     const pool = words.filter(w => !isMemorized(w.id));
     const list = pool.length ? pool : words;
