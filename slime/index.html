@@ -2215,14 +2215,14 @@ canvas#writeCanvas {
                   <div style="font-weight:600;line-height:1.4;">${esc(ex.en)}</div>
                   <div class="muted" style="margin-top:2px;">${esc(ex.ko || "")}</div>
                 </div>` : ""}
-                <div class="word-actions" style="gap:5px;flex-wrap:wrap;">
-                  <button class="btn sm" data-wplay="${esc(w.w)}" style="padding:0 8px;font-size:12px;">🔊 1회</button>
-                  <button class="btn sm" data-wloop="${esc(w.w)}" style="padding:0 8px;font-size:12px;">🔁 3회</button>
-                  <button class="btn sm" data-wwrite="${esc(w.id)}" style="padding:0 8px;font-size:12px;">✍️ 쓰기</button>
-                  <button class="btn sm" data-wedit="${esc(w.id)}" style="padding:0 8px;font-size:12px;">✏️ 수정</button>
+                <div class="word-actions" style="gap:4px;flex-wrap:${state.confirmDeleteId === w.id ? "wrap" : "nowrap"};">
+                  <button class="btn sm" data-wplay="${esc(w.w)}" style="flex:1 1 0;min-width:0;padding:0 3px;font-size:11.5px;white-space:nowrap;letter-spacing:-0.02em;">🔊1회</button>
+                  <button class="btn sm" data-wloop="${esc(w.w)}" style="flex:1 1 0;min-width:0;padding:0 3px;font-size:11.5px;white-space:nowrap;letter-spacing:-0.02em;">🔁3회</button>
+                  <button class="btn sm" data-wwrite="${esc(w.id)}" style="flex:1 1 0;min-width:0;padding:0 3px;font-size:11.5px;white-space:nowrap;letter-spacing:-0.02em;">✍️쓰기</button>
+                  <button class="btn sm" data-wedit="${esc(w.id)}" style="flex:1 1 0;min-width:0;padding:0 3px;font-size:11.5px;white-space:nowrap;letter-spacing:-0.02em;">✏️수정</button>
                   ${state.confirmDeleteId === w.id
-                    ? `<button class="btn sm danger" data-wdel="${esc(w.id)}" style="padding:0 8px;font-size:12px;">정말 삭제</button><button class="btn sm" id="delCancelBtn" style="padding:0 8px;font-size:12px;">취소</button>`
-                    : `<button class="btn sm" data-wdel="${esc(w.id)}" style="padding:0 8px;font-size:12px;">🗑 삭제</button>`}
+                    ? `<button class="btn sm danger" data-wdel="${esc(w.id)}" style="padding:0 8px;font-size:11.5px;white-space:nowrap;">정말 삭제</button><button class="btn sm" id="delCancelBtn" style="padding:0 8px;font-size:11.5px;white-space:nowrap;">취소</button>`
+                    : `<button class="btn sm" data-wdel="${esc(w.id)}" style="flex:1 1 0;min-width:0;padding:0 3px;font-size:11.5px;white-space:nowrap;letter-spacing:-0.02em;">🗑삭제</button>`}
                 </div>
               </div>`;
           }).join("") : `<div class="muted" style="padding:18px;text-align:center;">표시할 단어가 없어요.</div>`}
