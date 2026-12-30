@@ -1626,10 +1626,20 @@ canvas#writeCanvas {
     if (loopBtn) loopBtn.classList.toggle("primary", state.writePlayingMode === "loop");
   }
 
+  function syncCardLoopButtons() {
+    document.querySelectorAll("[data-wloop]").forEach(b => {
+      const isLooping = state.cardLoopId === b.dataset.wloopId;
+      b.classList.toggle("danger", isLooping);
+      b.textContent = isLooping ? "■ 정지" : "🔁 반복";
+    });
+  }
+
   function stopSpeech() {
     speechActive = false;
     state.writePlayingMode = null;
+    state.cardLoopId = null;
     syncWritePlayButtons();
+    syncCardLoopButtons();
     clearTimeout(speechTimer);
     try {
       audioPlayer.pause();
@@ -2217,7 +2227,7 @@ canvas#writeCanvas {
                 </div>` : ""}
                 <div class="word-actions" style="gap:6px;flex-wrap:${state.confirmDeleteId === w.id ? "wrap" : "nowrap"};">
                   <button class="btn sm" data-wplay="${esc(w.w)}" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:12px;white-space:nowrap;">🔊 1회</button>
-                  <button class="btn sm" data-wloop="${esc(w.w)}" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:12px;white-space:nowrap;">🔁 반복</button>
+                  <button class="btn sm ${state.cardLoopId === w.id ? "danger" : ""}" data-wloop="${esc(w.w)}" data-wloop-id="${esc(w.id)}" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:12px;white-space:nowrap;">${state.cardLoopId === w.id ? "■ 정지" : "🔁 반복"}</button>
                   <button class="btn sm" data-wedit="${esc(w.id)}" style="flex:1 1 0;min-width:0;padding:0 6px;font-size:12px;white-space:nowrap;">✏️ 수정</button>
                   ${state.confirmDeleteId === w.id
                     ? `<button class="btn sm danger" data-wdel="${esc(w.id)}" style="padding:0 8px;font-size:12px;white-space:nowrap;">정말 삭제</button><button class="btn sm" id="delCancelBtn" style="padding:0 8px;font-size:12px;white-space:nowrap;">취소</button>`
@@ -2673,7 +2683,18 @@ canvas#writeCanvas {
       });
     });
     el.querySelectorAll("[data-wloop]").forEach(b => {
-      b.addEventListener("click", () => { toast("3회 반복 재생 중..."); speakRepeat(b.dataset.wloop, 3, 0.9); });
+      b.addEventListener("click", () => {
+        const id = b.dataset.wloopId;
+        if (state.cardLoopId === id) {
+          stopSpeech();
+          toast("반복을 멈췄어요.");
+          return;
+        }
+        speakRepeat(b.dataset.wloop, 0, 0.9);
+        state.cardLoopId = id;
+        syncCardLoopButtons();
+        toast("무한 반복 중! 다시 누르면 멈춰요.");
+      });
     });
     el.querySelectorAll("[data-wwrite]").forEach(b => {
       b.addEventListener("click", () => { state.selectedWordId = b.dataset.wwrite; state.typingVal = ""; setTab("write"); });
