@@ -3628,8 +3628,10 @@ canvas#writeCanvas {
 
         ${state.gameSolved ? `
           <div class="game-banner" style="margin-top:8px;padding:8px 10px;font-size:13px;">
-            🎉 격파! <strong>${esc(w.w)}</strong> 암기 완료!
-            ${state.gameEvolvedMsg ? `<div style="margin-top:2px;color:var(--accent);font-weight:700;font-size:12px;">${esc(state.gameEvolvedMsg)}</div>` : ""}
+            ${state.gameHintUsed
+              ? `완성! <strong>${esc(w.w)}</strong> (힌트 사용 · 미암기)`
+              : `🎉 격파! <strong>${esc(w.w)}</strong> 암기 완료!`}
+            ${state.gameEvolvedMsg ? `<div style="margin-top:2px;color:${state.gameHintUsed ? "#c92a42" : "var(--accent)"};font-weight:700;font-size:12px;">${esc(state.gameEvolvedMsg)}</div>` : ""}
           </div>` : ""}
       </div>
     `;
@@ -3652,15 +3654,19 @@ canvas#writeCanvas {
           state.bossHp = state.gameSlots.filter(sl => !sl.filled).length;
           const solvedNow = state.bossHp === 0;
           if (solvedNow) {
-            const beforeLv = getProgress().stage.lv;
-            setMemorized(w.id, true);
-            const after = getProgress();
             state.gameSolved = true;
-            if (after.stage.lv > beforeLv) {
-              state.gameEvolvedMsg = `🎊 레벨 업! 이제 Lv.${after.stage.lv} ${after.stage.name} 보스가 등장해요!`;
+            if (state.gameHintUsed) {
+              state.gameEvolvedMsg = "💡 힌트를 사용해서 암기 처리되지 않았어요. 직접 다시 도전해 보세요!";
             } else {
-              const left = after.stage.lv === MAX_STAGE ? 0 : WORDS_PER_STAGE - after.inStage;
-              state.gameEvolvedMsg = left > 0 ? `다음 레벨 보스까지 ${left}단어 남았어요!` : "최종 365레벨 정복!";
+              const beforeLv = getProgress().stage.lv;
+              setMemorized(w.id, true);
+              const after = getProgress();
+              if (after.stage.lv > beforeLv) {
+                state.gameEvolvedMsg = `🎊 레벨 업! 이제 Lv.${after.stage.lv} ${after.stage.name} 보스가 등장해요!`;
+              } else {
+                const left = after.stage.lv === MAX_STAGE ? 0 : WORDS_PER_STAGE - after.inStage;
+                state.gameEvolvedMsg = left > 0 ? `다음 레벨 보스까지 ${left}단어 남았어요!` : "최종 365레벨 정복!";
+              }
             }
             playBattleSfx("win");
             renderGame();
@@ -3699,8 +3705,8 @@ canvas#writeCanvas {
         state.gameHintUsed = true;
         state.bossHp = state.gameSlots.filter(sl => !sl.filled).length;
         if (state.bossHp === 0) {
-          setMemorized(w.id, true);
           state.gameSolved = true;
+          state.gameEvolvedMsg = "💡 힌트를 사용해서 암기 처리되지 않았어요. 직접 다시 도전해 보세요!";
           playBattleSfx("win");
           renderGame();
           triggerAttackFx("💥 KO!", tile.ch);
