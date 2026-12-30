@@ -1304,6 +1304,32 @@ canvas#writeCanvas {
   border-radius: 9px;
   background: var(--accent-soft);
 }
+.loading-banner {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #FFF1F3;
+  border: 1.5px solid #F6B8C1;
+  color: #D92D45;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.loading-banner::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #E03E52;
+  flex-shrink: 0;
+  animation: svPulseRed 1s ease-in-out infinite;
+}
+@keyframes svPulseRed {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#6C5CE7">
@@ -2099,7 +2125,7 @@ canvas#writeCanvas {
           <input id="ocrFileInput" type="file" accept="image/*" capture="environment" style="display:none;">
         </label>
         ${state.ocrPreview ? `<img class="photo-preview" src="${state.ocrPreview}" alt="업로드 사진">` : ""}
-        ${state.ocrLoading ? `<div class="muted" style="margin-top:8px;">사진 속 글자를 읽는 중이에요...</div>` : ""}
+        ${state.ocrLoading ? `<div class="loading-banner">사진 속 글자를 읽는 중이에요...</div>` : ""}
         ${state.ocrError ? `<div class="muted" style="margin-top:8px;color:var(--coral);">${esc(state.ocrError)}</div>` : ""}
         ${state.ocrWords.length ? `
           <div class="muted" style="margin-top:8px;">추출된 단어를 눌러 바로 검색하세요:</div>
@@ -2275,7 +2301,7 @@ canvas#writeCanvas {
       const box = el.querySelector("#suggestBox");
       if (!state.queryText.trim()) { box.innerHTML = ""; return; }
       if (state.liveLoading) {
-        box.innerHTML = `<div class="muted" style="margin-top:8px;">온라인 사전에서 뜻과 생활영어 예문을 찾는 중이에요...</div>`;
+        box.innerHTML = `<div class="loading-banner">온라인 사전에서 뜻과 생활영어 예문을 찾는 중이에요...</div>`;
         return;
       }
       const list = getDisplaySuggestions();
