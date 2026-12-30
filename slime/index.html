@@ -1202,15 +1202,28 @@ canvas#writeCanvas {
   background: var(--accent-soft);
   color: var(--accent);
 }
-.g-slot.filled.vowel {
+.g-slot.filled.syl-0 {
+  background: #EEF2FF !important;
+  border-color: #8098F9 !important;
+  color: #3538CD !important;
+}
+.g-slot.filled.syl-1 {
   background: #FFF0F3 !important;
   border-color: #F27999 !important;
   color: #D62857 !important;
 }
-.g-slot.filled.consonant {
-  background: #EEF2FF !important;
-  border-color: #8098F9 !important;
-  color: #3538CD !important;
+.g-slot.filled.syl-2 {
+  background: #ECFDF5 !important;
+  border-color: #6EE7B7 !important;
+  color: #047857 !important;
+}
+.g-slot.filled.syl-3 {
+  background: #FFFBEB !important;
+  border-color: #FCD34D !important;
+  color: #B45309 !important;
+}
+.g-slot.syl-start {
+  margin-left: 3px;
 }
 .g-slot.wrong {
   border-color: var(--coral);
@@ -3606,6 +3619,115 @@ canvas#writeCanvas {
     return STAGES[Math.max(0, Math.min(MAX_STAGE - 1, bossLv - 1))];
   }
 
+  function splitSyllables(word) {
+    const w = String(word || "").toLowerCase().replace(/[^a-z]/g, "");
+    if (w.length <= 3) return [w];
+    const isV = (ch, i) => "aeiou".includes(ch) || (ch === "y" && i > 0);
+    const groups = [];
+    let i = 0;
+    while (i < w.length) {
+      if (isV(w[i], i)) {
+        let j = i + 1;
+        while (j < w.length && isV(w[j], j)) {
+          const pair = w.slice(j - 1, j + 1);
+          if (["ua", "ia", "uo", "eo", "iu", "ao"].includes(pair)) break;
+          if (pair === "io" && !(i > 0 && "tscg".includes(w[i - 1]))) break;
+          j++;
+        }
+        groups.push(["V", w.slice(i, j)]);
+        i = j;
+      } else {
+        let j = i + 1;
+        while (j < w.length && !isV(w[j], j)) j++;
+        groups.push(["C", w.slice(i, j)]);
+        i = j;
+      }
+    }
+    const ONSETS = new Set([
+      "bl","br","ch","cl","cr","dr","fl","fr","gl","gr","ph","pl","pr",
+      "qu","sc","sh","sk","sl","sm","sn","sp","st","sw","th","tr","tw","wh","wr",
+      "scr","spl","spr","str","thr","sch"
+    ]);
+    const vIdxs = [];
+    groups.forEach((g, idx) => { if (g[0] === "V") vIdxs.push(idx); });
+    if (vIdxs.length <= 1) return [w];
+
+    let silentE = false;
+    if (groups[groups.length - 1][0] === "V" && groups[groups.length - 1][1] === "e" &&
+        vIdxs.length >= 2 && groups[groups.length - 2][0] === "C") {
+      const pc = groups[groups.length - 2][1];
+      if (!(pc.length >= 2 && pc.endsWith("l") && "bptdgkfcsz".includes(pc[pc.length - 2]))) {
+        silentE = true;
+      }
+    }
+
+    const parts = [];
+    let cur = "";
+    for (let gi = 0; gi < groups.length; gi++) {
+      const [t, txt] = groups[gi];
+      if (gi < vIdxs[0]) {
+        cur += txt;
+      } else if (t === "V") {
+        if (gi > 0 && groups[gi - 1][0] === "V") {
+          parts.push(cur);
+          cur = txt;
+        } else {
+          cur += txt;
+        }
+      } else {
+        if (gi > vIdxs[vIdxs.length - 1]) {
+          cur += txt;
+        } else if (silentE && gi + 1 === vIdxs[vIdxs.length - 1]) {
+          if (cur && gi >= 2 && groups[gi - 1][0] === "V") {
+            parts.push(cur);
+            cur = txt;
+            continue;
+          }
+          cur += txt;
+        } else {
+          if (txt.length === 1) {
+            parts.push(cur);
+            cur = txt;
+          } else if (txt.length === 2) {
+            if (ONSETS.has(txt)) {
+              parts.push(cur);
+              cur = txt;
+            } else {
+              parts.push(cur + txt[0]);
+              cur = txt[1];
+            }
+          } else {
+            if (ONSETS.has(txt.slice(-2))) {
+              parts.push(cur + txt.slice(0, -2));
+              cur = txt.slice(-2);
+            } else {
+              parts.push(cur + txt.slice(0, -1));
+              cur = txt.slice(-1);
+            }
+          }
+        }
+      }
+    }
+    if (cur) parts.push(cur);
+
+    if (silentE && parts.length >= 2 && parts[parts.length - 1].endsWith("e")) {
+      const last = parts[parts.length - 1];
+      const prev = parts[parts.length - 2];
+      const noOtherVowel = !/[aeiouy]/.test(last.slice(0, -1));
+      if (last.length <= 2 || noOtherVowel || (prev.length >= 2 && !"aeiou".includes(prev[prev.length - 1]) && last.length <= 3)) {
+        parts[parts.length - 2] = prev + last;
+        parts.pop();
+      }
+    }
+    for (let k = 0; k < parts.length - 1; k++) {
+      if (parts[k + 1].startsWith("sment")) {
+        parts[k] += "s";
+        parts[k + 1] = parts[k + 1].slice(1);
+      }
+    }
+    return parts.filter(Boolean);
+  }
+
   function setupGameRound() {
     const allWords = loadWords();
     const words = allWords.filter(w => detectKind(w.w) === "word" && w.w.replace(/[^a-zA-Z]/g, "").length >= 2);
@@ -3619,6 +3741,11 @@ canvas#writeCanvas {
     const candidates = list.length >= 2 && prevId ? list.filter(w => w.id !== prevId) : list;
     const pick = candidates[Math.floor(Math.random() * candidates.length)];
     const clean = pick.w.replace(/[^a-zA-Z]/g, "").toLowerCase();
+    const syls = splitSyllables(clean);
+    const sylMap = [];
+    syls.forEach((sy, sIdx) => {
+      for (let k = 0; k < sy.length; k++) sylMap.push({ sIdx, isStart: sIdx > 0 && k === 0 });
+    });
     const alphabet = "abcdefghijklmnopqrstuvwxyz";
     const chars = clean.split("");
     const targetTotal = Math.max(15, chars.length);
@@ -3631,7 +3758,12 @@ canvas#writeCanvas {
     }
     state.gameWord = pick;
     state.gameTiles = chars.map((ch, idx) => ({ id: idx, ch, used: false }));
-    state.gameSlots = clean.split("").map(ch => ({ target: ch, filled: "" }));
+    state.gameSlots = clean.split("").map((ch, i) => ({
+      target: ch,
+      filled: "",
+      syl: sylMap[i] ? sylMap[i].sIdx : 0,
+      sylStart: sylMap[i] ? sylMap[i].isStart : false
+    }));
     state.gameWrongIdx = -1;
     state.gameWrongTileId = -1;
     state.gameSolved = false;
@@ -3761,11 +3893,11 @@ canvas#writeCanvas {
             <div class="hp-wrap" style="height:8px;margin-top:2px;"><div class="hp-fill" style="width:${hpPct}%;"></div></div>
             <div class="hp-text" style="font-size:10px;margin-top:1px;">HP ${curHp} / ${maxHp}</div>
           </div>
-          <div class="game-slots" style="position:relative;z-index:2;margin-top:6px;margin-bottom:0;gap:4px;">
+          <div class="game-slots" style="position:relative;z-index:2;margin-top:6px;margin-bottom:0;gap:3px;">
             ${state.gameSlots.map((sl, i) => {
-              const isVowel = sl.filled && "aeiou".includes(sl.filled.toLowerCase());
-              const vcClass = sl.filled ? (isVowel ? "filled vowel" : "filled consonant") : "";
-              return `<span class="g-slot ${vcClass} ${state.gameWrongIdx === i ? "wrong" : ""}" style="${sl.filled ? "" : "background:rgba(255,255,255,0.92);"}width:26px;height:28px;font-size:15px;border-radius:7px;">${esc(sl.filled)}</span>`;
+              const sClass = sl.filled ? `filled syl-${(sl.syl || 0) % 4}` : "";
+              const startClass = sl.sylStart ? "syl-start" : "";
+              return `<span class="g-slot ${sClass} ${startClass} ${state.gameWrongIdx === i ? "wrong" : ""}" style="${sl.filled ? "" : "background:rgba(255,255,255,0.92);"}width:25px;height:28px;font-size:15px;border-radius:7px;">${esc(sl.filled)}</span>`;
             }).join("")}
           </div>
         </div>
