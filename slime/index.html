@@ -3635,10 +3635,23 @@ canvas#writeCanvas {
   function getPrimaryMeaning(m) {
     let s = String(m || "").trim();
     if (!s) return "";
-    // Remove leading parenthetical notes only if followed by text, then split on delimiters
-    s = s.replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ");
-    const first = s.split(/[,;/·\n]/)[0].trim().replace(/\s+/g, " ");
-    return first || String(m || "").split(/[,;/\n]/)[0].trim();
+    // Remove balanced (...) and [...] from the inside out (handles nested parens)
+    let prev;
+    do {
+      prev = s;
+      s = s.replace(/\([^()]*\)/g, " ").replace(/\[[^\[\]]*\]/g, " ");
+    } while (s !== prev);
+    // Strip any stray unmatched brackets/parentheses
+    s = s.replace(/[()\[\]]/g, " ");
+    const parts = s.split(/[,;/·\n]/).map(p => p.replace(/\s+/g, " ").replace(/^[ ,;/·:\-~.]+|[ ,;/·:\-~.]+$/g, ""));
+    for (const p of parts) {
+      if (/[가-힣a-zA-Z0-9]/.test(p)) return p;
+    }
+    const rawParts = String(m || "").split(/[,;/·\n]/).map(p => p.replace(/[()\[\]]/g, " ").replace(/\s+/g, " ").replace(/^[ ,;/·:\-~.]+|[ ,;/·:\-~.]+$/g, ""));
+    for (const p of rawParts) {
+      if (/[가-힣a-zA-Z0-9]/.test(p)) return p;
+    }
+    return String(m || "").trim();
   }
 
   function renderGame() {
