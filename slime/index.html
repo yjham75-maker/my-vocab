@@ -3503,7 +3503,7 @@ canvas#writeCanvas {
     const clean = pick.w.replace(/[^a-zA-Z]/g, "").toLowerCase();
     const alphabet = "abcdefghijklmnopqrstuvwxyz";
     const chars = clean.split("");
-    const targetTotal = Math.max(25, chars.length);
+    const targetTotal = Math.max(15, chars.length);
     while (chars.length < targetTotal) {
       chars.push(alphabet[Math.floor(Math.random() * alphabet.length)]);
     }
@@ -3620,9 +3620,9 @@ canvas#writeCanvas {
           <button class="btn primary sm" id="gNextBtn" style="min-height:32px;padding:0 12px;font-size:12px;">${state.gameSolved ? "⚔️ 다음 문제 ›" : "문제 바꾸기"}</button>
         </div>
 
-        <div class="tile-grid-25" style="gap:5px;margin:8px auto 2px;max-width:340px;">
+        <div class="tile-grid-25" style="gap:7px;margin:10px auto 4px;max-width:340px;">
           ${state.gameTiles.map(t => `
-            <button class="letter-tile ${t.used ? "used" : ""} ${state.gameWrongTileId === t.id ? "tile-shake" : ""}" data-tile="${t.id}" style="height:38px;font-size:17px;border-radius:10px;">${esc(t.ch)}</button>
+            <button class="letter-tile ${t.used ? "used" : ""} ${state.gameWrongTileId === t.id ? "tile-shake" : ""}" data-tile="${t.id}" style="height:48px;font-size:20px;border-radius:12px;">${esc(t.ch)}</button>
           `).join("")}
         </div>
 
