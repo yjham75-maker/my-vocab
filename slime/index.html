@@ -3551,23 +3551,7 @@ canvas#writeCanvas {
     return STAGES[Math.max(0, Math.min(MAX_STAGE - 1, bossLv - 1))];
   }
 
-  let autoNextTimer = null;
-  function clearAutoNext() {
-    if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
-  }
-  function scheduleAutoNext(roundWordId) {
-    clearAutoNext();
-    autoNextTimer = setTimeout(() => {
-      autoNextTimer = null;
-      if (state.tab !== "game" || !state.gameSolved) return;
-      if (!state.gameWord || state.gameWord.id !== roundWordId) return;
-      setupGameRound();
-      renderGame();
-    }, 1450);
-  }
-
   function setupGameRound() {
-    clearAutoNext();
     const allWords = loadWords();
     const words = allWords.filter(w => detectKind(w.w) === "word" && w.w.replace(/[^a-zA-Z]/g, "").length >= 2);
     if (!words.length) { state.gameWord = null; return; }
@@ -3704,7 +3688,7 @@ canvas#writeCanvas {
         <div style="display:flex;justify-content:center;gap:6px;flex-wrap:nowrap;margin-top:7px;">
           <button class="btn sm" id="gHintBtn" style="min-height:32px;padding:0 12px;font-size:12px;" ${state.gameSolved ? "disabled" : ""}>💡 힌트</button>
           <button class="btn sm" id="gPlayBtn" style="min-height:32px;padding:0 12px;font-size:12px;">🔊 발음</button>
-          <button class="btn primary sm" id="gNextBtn" style="min-height:32px;padding:0 12px;font-size:12px;">${state.gameSolved ? "⚔️ 다음 문제 ›" : "문제 바꾸기"}</button>
+          <button class="btn primary sm" id="gNextBtn" style="min-height:32px;padding:0 12px;font-size:12px;">다음단어</button>
         </div>
 
         <div class="tile-grid-25" style="gap:7px;margin:10px auto 4px;max-width:340px;">
@@ -3759,7 +3743,6 @@ canvas#writeCanvas {
             renderGame();
             triggerAttackFx("💥 KO!", tile.ch);
             speakRepeat(w.w, 1, 0.95);
-            scheduleAutoNext(w.id);
           } else {
             playBattleSfx("hit");
             const dmgText = state.bossCombo >= 3 ? `⚡ ${state.bossCombo} COMBO!` : "-1 HIT!";
@@ -3799,7 +3782,6 @@ canvas#writeCanvas {
           renderGame();
           triggerAttackFx("💥 KO!", tile.ch);
           speakRepeat(w.w, 1, 0.95);
-          scheduleAutoNext(w.id);
         } else {
           playBattleSfx("hit");
           renderGame();
