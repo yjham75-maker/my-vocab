@@ -2140,6 +2140,8 @@ canvas#writeCanvas {
     gameWrongIdx: -1,
     gameSolved: false,
     gameHintUsed: false,
+    gameWasMem: false,
+    gameScope: "all",
     gameEvolvedMsg: "",
     listenScope: "all",
     listenRepeat: 3,
@@ -3555,9 +3557,14 @@ canvas#writeCanvas {
     const allWords = loadWords();
     const words = allWords.filter(w => detectKind(w.w) === "word" && w.w.replace(/[^a-zA-Z]/g, "").length >= 2);
     if (!words.length) { state.gameWord = null; return; }
-    const pool = words.filter(w => !isMemorized(w.id));
-    const list = pool.length ? pool : words;
-    const pick = list[Math.floor(Math.random() * list.length)];
+    const scope = state.gameScope || "all";
+    let list = words;
+    if (scope === "study") list = words.filter(w => !isMemorized(w.id));
+    else if (scope === "mem") list = words.filter(w => isMemorized(w.id));
+    if (!list.length) { state.gameWord = null; return; }
+    const prevId = state.gameWord ? state.gameWord.id : null;
+    const candidates = list.length >= 2 && prevId ? list.filter(w => w.id !== prevId) : list;
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
     const clean = pick.w.replace(/[^a-zA-Z]/g, "").toLowerCase();
     const alphabet = "abcdefghijklmnopqrstuvwxyz";
     const chars = clean.split("");
@@ -3576,6 +3583,7 @@ canvas#writeCanvas {
     state.gameWrongTileId = -1;
     state.gameSolved = false;
     state.gameHintUsed = false;
+    state.gameWasMem = isMemorized(pick.id);
     state.gameEvolvedMsg = "";
     state.bossCombo = 0;
     state.bossStage = getBossStage();
@@ -3642,9 +3650,27 @@ canvas#writeCanvas {
     const el = document.getElementById("panel-game");
     if (!state.gameWord) setupGameRound();
     const p = getProgress();
+    const gScope = state.gameScope || "all";
+    const scopeTabsHtml = `
+      <div style="display:flex;justify-content:center;gap:4px;margin-bottom:7px;">
+        <button class="btn sm ${gScope === "all" ? "active" : ""}" data-gscope="all" style="min-height:26px;padding:0 10px;font-size:11px;">전체</button>
+        <button class="btn sm ${gScope === "study" ? "active" : ""}" data-gscope="study" style="min-height:26px;padding:0 10px;font-size:11px;">미암기</button>
+        <button class="btn sm ${gScope === "mem" ? "active" : ""}" data-gscope="mem" style="min-height:26px;padding:0 10px;font-size:11px;">암기 완료</button>
+      </div>`;
     if (!state.gameWord) {
-      el.innerHTML = `<div class="card"><p class="sub">배틀할 단어를 먼저 추가해 주세요!</p><button class="btn primary" id="gAdd">단어 추가</button></div>`;
-      el.querySelector("#gAdd").addEventListener("click", () => setTab("words"));
+      const emptyMsg = gScope === "mem"
+        ? "아직 암기 완료한 단어가 없어요!"
+        : gScope === "study"
+          ? "미암기 단어가 없어요! 암기 완료 단어로 재도전해 보세요."
+          : "배틀할 단어를 먼저 추가해 주세요!";
+      el.innerHTML = `<div class="card" style="text-align:center;padding:12px;">${scopeTabsHtml}<p class="sub">${emptyMsg}</p>${gScope === "all" ? `<button class="btn primary" id="gAdd">단어 추가</button>` : `<button class="btn primary" id="gShowAll">전체 단어로 전환</button>`}</div>`;
+      el.querySelectorAll("[data-gscope]").forEach(b => {
+        b.addEventListener("click", () => { state.gameScope = b.dataset.gscope; setupGameRound(); renderGame(); });
+      });
+      const addBtn = el.querySelector("#gAdd");
+      if (addBtn) addBtn.addEventListener("click", () => setTab("words"));
+      const allBtn = el.querySelector("#gShowAll");
+      if (allBtn) allBtn.addEventListener("click", () => { state.gameScope = "all"; setupGameRound(); renderGame(); });
       return;
     }
 
@@ -3659,12 +3685,13 @@ canvas#writeCanvas {
 
     el.innerHTML = `
       <div class="card" style="text-align:center;padding:12px 12px 10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
           <span style="font-weight:800;font-size:13.5px;color:var(--ink);">⚔️ 슬라임 보스 배틀</span>
           ${combo >= 2
             ? `<span class="battle-combo">🔥 ${combo} 콤보!</span>`
             : `<span class="muted" style="font-size:11.5px;">${nextBossLeft > 0 ? `다음 보스까지 ${nextBossLeft}단어` : `최종 보스!`}</span>`}
         </div>
+        ${scopeTabsHtml}
 
         <div class="battle-arena solo-boss" id="battleArena" style="padding:8px 10px 8px;min-height:112px;border-radius:16px;">
           <div class="battle-side" style="max-width:210px;">
@@ -3683,7 +3710,7 @@ canvas#writeCanvas {
         </div>
 
         <div style="font-size:19px;font-weight:800;margin-top:7px;color:var(--ink);line-height:1.25;">${esc(shortMeaning)}</div>
-        <div class="muted" style="font-size:11.5px;margin-top:1px;">${w.pos ? `${esc(w.pos)} · ` : ""}${state.gameSlots.length}글자</div>
+        <div class="muted" style="font-size:11.5px;margin-top:1px;">${w.pos ? `${esc(w.pos)} · ` : ""}${state.gameSlots.length}글자${state.gameWasMem ? ` · <span style="color:var(--accent);font-weight:700;">암기 완료</span>` : ""}</div>
 
         <div style="display:flex;justify-content:center;gap:6px;flex-wrap:nowrap;margin-top:7px;">
           <button class="btn sm" id="gHintBtn" style="min-height:32px;padding:0 12px;font-size:12px;" ${state.gameSolved ? "disabled" : ""}>💡 힌트</button>
@@ -3700,12 +3727,23 @@ canvas#writeCanvas {
         ${state.gameSolved ? `
           <div class="game-banner" style="margin-top:8px;padding:8px 10px;font-size:13px;">
             ${state.gameHintUsed
-              ? `완성! <strong>${esc(w.w)}</strong> (힌트 사용 · 미암기)`
-              : `🎉 격파! <strong>${esc(w.w)}</strong> 암기 완료!`}
+              ? `완성! <strong>${esc(w.w)}</strong> ${state.gameWasMem ? "(힌트 사용 · 복습)" : "(힌트 사용 · 미암기)"}`
+              : state.gameWasMem
+                ? `🎉 재도전 성공! <strong>${esc(w.w)}</strong> 복습 완료!`
+                : `🎉 격파! <strong>${esc(w.w)}</strong> 암기 완료!`}
             ${state.gameEvolvedMsg ? `<div style="margin-top:2px;color:${state.gameHintUsed ? "#c92a42" : "var(--accent)"};font-weight:700;font-size:12px;">${esc(state.gameEvolvedMsg)}</div>` : ""}
           </div>` : ""}
       </div>
     `;
+
+    el.querySelectorAll("[data-gscope]").forEach(b => {
+      b.addEventListener("click", () => {
+        if (state.gameScope === b.dataset.gscope) return;
+        state.gameScope = b.dataset.gscope;
+        setupGameRound();
+        renderGame();
+      });
+    });
 
     el.querySelectorAll("[data-tile]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -3727,7 +3765,11 @@ canvas#writeCanvas {
           if (solvedNow) {
             state.gameSolved = true;
             if (state.gameHintUsed) {
-              state.gameEvolvedMsg = "💡 힌트를 사용해서 암기 처리되지 않았어요. 직접 다시 도전해 보세요!";
+              state.gameEvolvedMsg = state.gameWasMem
+                ? "💡 힌트를 사용했어요. 한 번 더 직접 도전해 보세요!"
+                : "💡 힌트를 사용해서 암기 처리되지 않았어요. 직접 다시 도전해 보세요!";
+            } else if (state.gameWasMem) {
+              state.gameEvolvedMsg = "이미 암기한 단어예요! 기억이 더 탄탄해졌어요.";
             } else {
               const beforeLv = getProgress().stage.lv;
               setMemorized(w.id, true);
@@ -3777,7 +3819,9 @@ canvas#writeCanvas {
         state.bossHp = state.gameSlots.filter(sl => !sl.filled).length;
         if (state.bossHp === 0) {
           state.gameSolved = true;
-          state.gameEvolvedMsg = "💡 힌트를 사용해서 암기 처리되지 않았어요. 직접 다시 도전해 보세요!";
+          state.gameEvolvedMsg = state.gameWasMem
+            ? "💡 힌트를 사용했어요. 한 번 더 직접 도전해 보세요!"
+            : "💡 힌트를 사용해서 암기 처리되지 않았어요. 직접 다시 도전해 보세요!";
           playBattleSfx("win");
           renderGame();
           triggerAttackFx("💥 KO!", tile.ch);
