@@ -1236,18 +1236,37 @@ canvas#hwCanvas {
   border-radius: 99px;
   background: var(--accent);
 }
+.wl-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
 .wl-search {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   box-sizing: border-box;
   border: none;
   background: #F4F3FA;
   border-radius: 10px;
-  padding: 8px 12px;
+  padding: 9px 12px;
   font-size: 13px;
   color: var(--ink);
-  margin-bottom: 12px;
   outline: none;
 }
+.wl-search-btn {
+  flex-shrink: 0;
+  border: none;
+  background: var(--accent);
+  color: #FFFFFF;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wl-search-btn:active { opacity: 0.85; }
 .wl-search::placeholder { color: #9A98AE; }
 .wl-search:focus {
   box-shadow: 0 0 0 2px rgba(108, 92, 231, 0.2);
@@ -3096,11 +3115,13 @@ canvas#writeCanvas {
           <button class="wl-tab ${state.wordFilter === "word" ? "active" : ""}" data-wf="word">단어</button>
           <button class="wl-tab ${state.wordFilter === "idiom" ? "active" : ""}" data-wf="idiom">숙어</button>
           <button class="wl-tab ${state.wordFilter === "sentence" ? "active" : ""}" data-wf="sentence">문장</button>
-          <button class="wl-tab ${state.wordFilter === "study" ? "active" : ""}" data-wf="study">암기 중</button>
-          <button class="wl-tab ${state.wordFilter === "mem" ? "active" : ""}" data-wf="mem">완료</button>
+          <button class="wl-tab ${state.wordFilter === "study" || state.wordFilter === "mem" ? "active" : ""}" id="wfMemToggle">${state.wordFilter === "mem" ? "암기 완료 ⇄" : (state.wordFilter === "study" ? "암기 중 ⇄" : "암기 중")}</button>
         </div>
 
-        <input class="wl-search" id="wordSearchInp" type="text" placeholder="단어·뜻 검색" value="${esc(state.wordSearch)}">
+        <div class="wl-search-row">
+          <input class="wl-search" id="wordSearchInp" type="text" placeholder="단어·뜻 검색" value="${esc(state.wordSearch)}">
+          <button class="wl-search-btn" id="wordSearchBtn" type="button">검색</button>
+        </div>
 
         <div id="wordListBox">
           ${filtered.length ? `
@@ -3642,7 +3663,18 @@ canvas#writeCanvas {
     el.querySelectorAll("[data-wf]").forEach(b => {
       b.addEventListener("click", () => { state.wordFilter = b.dataset.wf; state.wordCardIdx = 0; renderWords(); });
     });
-    el.querySelector("#wordSearchInp").addEventListener("input", e => {
+    const wfMemToggle = el.querySelector("#wfMemToggle");
+    if (wfMemToggle) {
+      wfMemToggle.addEventListener("click", () => {
+        if (state.wordFilter === "study") state.wordFilter = "mem";
+        else state.wordFilter = "study";
+        state.wordCardIdx = 0;
+        renderWords();
+      });
+    }
+    const wordSearchInp = el.querySelector("#wordSearchInp");
+    const wordSearchBtn = el.querySelector("#wordSearchBtn");
+    wordSearchInp.addEventListener("input", e => {
       state.wordSearch = e.target.value;
       state.wordCardIdx = 0;
       renderWords();
@@ -3650,6 +3682,21 @@ canvas#writeCanvas {
       sInp.focus();
       sInp.setSelectionRange(sInp.value.length, sInp.value.length);
     });
+    wordSearchInp.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        state.wordSearch = wordSearchInp.value;
+        state.wordCardIdx = 0;
+        renderWords();
+      }
+    });
+    if (wordSearchBtn) {
+      wordSearchBtn.addEventListener("click", () => {
+        state.wordSearch = wordSearchInp.value;
+        state.wordCardIdx = 0;
+        renderWords();
+      });
+    }
     el.querySelectorAll("[data-wmem]").forEach(b => {
       b.addEventListener("click", () => {
         const id = b.dataset.wmem;
