@@ -3557,6 +3557,15 @@ canvas#writeCanvas {
     }, hitChar ? 120 : 0);
   }
 
+  function getPrimaryMeaning(m) {
+    let s = String(m || "").trim();
+    if (!s) return "";
+    // Remove leading parenthetical notes only if followed by text, then split on delimiters
+    s = s.replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ");
+    const first = s.split(/[,;/·\n]/)[0].trim().replace(/\s+/g, " ");
+    return first || String(m || "").split(/[,;/\n]/)[0].trim();
+  }
+
   function renderGame() {
     const el = document.getElementById("panel-game");
     if (!state.gameWord) setupGameRound();
@@ -3574,57 +3583,52 @@ canvas#writeCanvas {
     const hpPct = Math.round((curHp / maxHp) * 100);
     const combo = state.bossCombo || 0;
     const nextBossLeft = boss.lv === MAX_STAGE ? 0 : WORDS_PER_STAGE - (p.memCount % WORDS_PER_STAGE);
+    const shortMeaning = getPrimaryMeaning(w.m);
 
     el.innerHTML = `
-      <div class="card" style="text-align:center;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span style="font-weight:800;font-size:14px;color:var(--ink);">⚔️ 슬라임 보스 배틀</span>
+      <div class="card" style="text-align:center;padding:12px 12px 10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-weight:800;font-size:13.5px;color:var(--ink);">⚔️ 슬라임 보스 배틀</span>
           ${combo >= 2
             ? `<span class="battle-combo">🔥 ${combo} 콤보!</span>`
-            : `<span class="muted">글자로 보스를 때려라!</span>`}
+            : `<span class="muted" style="font-size:11.5px;">${nextBossLeft > 0 ? `다음 보스까지 ${nextBossLeft}단어` : `최종 보스!`}</span>`}
         </div>
 
-        <div class="battle-arena solo-boss" id="battleArena">
-          <div class="battle-side">
-            <span class="battle-badge boss">Lv.${boss.lv} · ${esc(boss.name)}</span>
-            <div class="battle-slime ${state.gameSolved ? "boss-defeat" : ""}" id="bossSlimeBox">
-              ${slimeSvg(boss.lv, 112)}
+        <div class="battle-arena solo-boss" id="battleArena" style="padding:8px 10px 8px;min-height:112px;border-radius:16px;">
+          <div class="battle-side" style="max-width:210px;">
+            <span class="battle-badge boss" style="font-size:10.5px;padding:1px 7px;margin-bottom:2px;">Lv.${boss.lv} · ${esc(boss.name)}</span>
+            <div class="battle-slime ${state.gameSolved ? "boss-defeat" : ""}" id="bossSlimeBox" style="height:74px;">
+              ${slimeSvg(boss.lv, 76)}
             </div>
-            <div class="hp-wrap"><div class="hp-fill" style="width:${hpPct}%;"></div></div>
-            <div class="hp-text">${state.gameSolved ? "격파 완료!" : `HP ${curHp} / ${maxHp}`}</div>
+            <div class="hp-wrap" style="height:8px;margin-top:2px;"><div class="hp-fill" style="width:${hpPct}%;"></div></div>
+            <div class="hp-text" style="font-size:10px;margin-top:1px;">${state.gameSolved ? "격파 완료!" : `HP ${curHp} / ${maxHp}`}</div>
           </div>
-          <div class="game-slots" style="position:relative;z-index:2;margin-top:8px;margin-bottom:2px;gap:5px;">
+          <div class="game-slots" style="position:relative;z-index:2;margin-top:6px;margin-bottom:0;gap:4px;">
             ${state.gameSlots.map((sl, i) => `
-              <span class="g-slot ${sl.filled ? "filled" : ""} ${state.gameWrongIdx === i ? "wrong" : ""}" style="background:rgba(255,255,255,0.9);width:29px;height:34px;font-size:16px;">${esc(sl.filled)}</span>
+              <span class="g-slot ${sl.filled ? "filled" : ""} ${state.gameWrongIdx === i ? "wrong" : ""}" style="background:rgba(255,255,255,0.92);width:26px;height:28px;font-size:15px;border-radius:7px;">${esc(sl.filled)}</span>
             `).join("")}
           </div>
         </div>
 
-        <div style="font-size:12px;color:var(--muted);margin-top:6px;">
-          ${nextBossLeft > 0
-            ? `다음 레벨 보스까지 <strong>${nextBossLeft}단어</strong> 남았어요 (5단어마다 교체)`
-            : `최종 365레벨 보스 도전 중!`}
+        <div style="font-size:19px;font-weight:800;margin-top:7px;color:var(--ink);line-height:1.25;">${esc(shortMeaning)}</div>
+        <div class="muted" style="font-size:11.5px;margin-top:1px;">${w.pos ? `${esc(w.pos)} · ` : ""}${state.gameSlots.length}글자</div>
+
+        <div style="display:flex;justify-content:center;gap:6px;flex-wrap:nowrap;margin-top:7px;">
+          <button class="btn sm" id="gHintBtn" style="min-height:32px;padding:0 12px;font-size:12px;" ${state.gameSolved ? "disabled" : ""}>💡 힌트</button>
+          <button class="btn sm" id="gPlayBtn" style="min-height:32px;padding:0 12px;font-size:12px;">🔊 발음</button>
+          <button class="btn primary sm" id="gNextBtn" style="min-height:32px;padding:0 12px;font-size:12px;">${state.gameSolved ? "⚔️ 다음 문제 ›" : "문제 바꾸기"}</button>
         </div>
 
-        <div style="font-size:20px;font-weight:800;margin-top:6px;color:var(--ink);">${esc(w.m)}</div>
-        ${w.pos ? `<div class="muted">${esc(w.pos)} · ${state.gameSlots.length}글자</div>` : ""}
-
-        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
-          <button class="btn sm" id="gHintBtn" ${state.gameSolved ? "disabled" : ""}>💡 힌트</button>
-          <button class="btn sm" id="gPlayBtn">🔊 발음</button>
-          <button class="btn primary sm" id="gNextBtn">${state.gameSolved ? "⚔️ 다음 문제 ›" : "문제 바꾸기"}</button>
-        </div>
-
-        <div class="tile-grid-25" style="margin-top:12px;margin-bottom:6px;">
+        <div class="tile-grid-25" style="gap:5px;margin:8px auto 2px;max-width:340px;">
           ${state.gameTiles.map(t => `
-            <button class="letter-tile ${t.used ? "used" : ""} ${state.gameWrongTileId === t.id ? "tile-shake" : ""}" data-tile="${t.id}">${esc(t.ch)}</button>
+            <button class="letter-tile ${t.used ? "used" : ""} ${state.gameWrongTileId === t.id ? "tile-shake" : ""}" data-tile="${t.id}" style="height:38px;font-size:17px;border-radius:10px;">${esc(t.ch)}</button>
           `).join("")}
         </div>
 
         ${state.gameSolved ? `
-          <div class="game-banner" style="margin-top:10px;">
+          <div class="game-banner" style="margin-top:8px;padding:8px 10px;font-size:13px;">
             🎉 격파! <strong>${esc(w.w)}</strong> 암기 완료!
-            ${state.gameEvolvedMsg ? `<div style="margin-top:4px;color:var(--accent);font-weight:700;">${esc(state.gameEvolvedMsg)}</div>` : ""}
+            ${state.gameEvolvedMsg ? `<div style="margin-top:2px;color:var(--accent);font-weight:700;font-size:12px;">${esc(state.gameEvolvedMsg)}</div>` : ""}
           </div>` : ""}
       </div>
     `;
