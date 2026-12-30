@@ -1242,6 +1242,49 @@ canvas#hwCanvas {
   gap: 6px;
   margin-bottom: 12px;
 }
+.wl-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.wl-search-wrap .wl-search {
+  width: 100%;
+  padding-right: 32px;
+}
+.wl-search-clear {
+  position: absolute;
+  right: 7px;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: #D8D4EB;
+  color: #4D4769;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.wl-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border: none;
+  border-radius: 99px;
+  background: #EFEAFE;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  cursor: pointer;
+  vertical-align: middle;
+}
 .wl-search {
   flex: 1;
   min-width: 0;
@@ -3102,6 +3145,7 @@ canvas#writeCanvas {
           <div class="wl-title-wrap">
             <span class="wl-title">내 단어장</span>
             <span class="wl-meta">${words.length} · 암기 ${words.filter(w => isMemorized(w.id)).length}</span>
+            ${(state.wordFilter !== "all" || state.wordSearch.trim()) ? `<button type="button" class="wl-filter-chip" id="wlFilterResetBadge" title="필터·검색 초기화">${filtered.length}개 표시 ✕</button>` : ""}
           </div>
           ${filtered.length ? `
             <div class="wl-pager">
@@ -3120,7 +3164,10 @@ canvas#writeCanvas {
         </div>
 
         <div class="wl-search-row">
-          <input class="wl-search" id="wordSearchInp" type="text" placeholder="단어·뜻 검색" value="${esc(state.wordSearch)}">
+          <div class="wl-search-wrap">
+            <input class="wl-search" id="wordSearchInp" type="text" placeholder="단어·뜻 검색" value="${esc(state.wordSearch)}">
+            ${state.wordSearch ? `<button class="wl-search-clear" id="wordSearchClearBtn" type="button" aria-label="검색어 지우기">×</button>` : ""}
+          </div>
           <button class="wl-search-btn" id="wordSearchBtn" type="button">검색</button>
         </div>
 
@@ -3757,6 +3804,23 @@ canvas#writeCanvas {
     if (wordSearchBtn) {
       wordSearchBtn.addEventListener("click", () => {
         state.wordSearch = wordSearchInp.value;
+        state.wordCardIdx = 0;
+        renderWords();
+      });
+    }
+    const wordSearchClearBtn = el.querySelector("#wordSearchClearBtn");
+    if (wordSearchClearBtn) {
+      wordSearchClearBtn.addEventListener("click", () => {
+        state.wordSearch = "";
+        state.wordCardIdx = 0;
+        renderWords();
+      });
+    }
+    const wlFilterResetBadge = el.querySelector("#wlFilterResetBadge");
+    if (wlFilterResetBadge) {
+      wlFilterResetBadge.addEventListener("click", () => {
+        state.wordFilter = "all";
+        state.wordSearch = "";
         state.wordCardIdx = 0;
         renderWords();
       });
