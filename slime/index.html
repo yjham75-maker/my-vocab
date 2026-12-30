@@ -3236,6 +3236,25 @@ canvas#writeCanvas {
       }
     }
 
+    function syncCustomInputsFromQuery(rawQ, force) {
+      const custEn = el.querySelector("#custEn");
+      const custKo = el.querySelector("#custKo");
+      const qVal = (rawQ !== undefined ? rawQ : state.queryText || "").trim();
+      if (!qVal) return;
+      const qLang = detectLang(qVal);
+      if (qLang === "ko") {
+        if (custKo && (force || !custKo.value.trim() || custKo.dataset.synced === "1")) {
+          custKo.value = qVal;
+          custKo.dataset.synced = "1";
+        }
+      } else {
+        if (custEn && (force || !custEn.value.trim() || custEn.dataset.synced === "1")) {
+          custEn.value = qVal;
+          custEn.dataset.synced = "1";
+        }
+      }
+    }
+
     function openCustomAddWithQuery(rawQ) {
       const det = el.querySelector("#customAddDetails");
       const custEn = el.querySelector("#custEn");
@@ -3243,17 +3262,25 @@ canvas#writeCanvas {
       if (!det) return;
       det.open = true;
       const qVal = (rawQ || state.queryText || "").trim();
-      const qLang = detectQueryLang(qVal);
-      if (qVal) {
-        if (qLang === "ko" && custKo) custKo.value = qVal;
-        else if (custEn) custEn.value = qVal;
-      }
+      const qLang = detectLang(qVal);
+      syncCustomInputsFromQuery(qVal, true);
       det.scrollIntoView({ behavior: "smooth", block: "center" });
       setTimeout(() => {
         if (qLang === "ko" && custEn) custEn.focus();
         else if (custKo) custKo.focus();
       }, 220);
     }
+
+    const customDetEl = el.querySelector("#customAddDetails");
+    if (customDetEl) {
+      customDetEl.addEventListener("toggle", () => {
+        if (customDetEl.open) syncCustomInputsFromQuery(state.queryText, false);
+      });
+    }
+    const custEnInp = el.querySelector("#custEn");
+    const custKoInp = el.querySelector("#custKo");
+    if (custEnInp) custEnInp.addEventListener("input", () => { custEnInp.dataset.synced = "0"; });
+    if (custKoInp) custKoInp.addEventListener("input", () => { custKoInp.dataset.synced = "0"; });
 
     function renderSuggestBox() {
       const box = el.querySelector("#suggestBox");
@@ -3440,6 +3467,7 @@ canvas#writeCanvas {
           badge.className = "detect-badge" + (l === "en" ? " en" : l === "ko" ? " ko" : "");
           badge.textContent = l === "en" ? "영어 감지됨" : l === "ko" ? "한글 감지됨" : "한/영 자동 감지";
         }
+        syncCustomInputsFromQuery(state.queryText, false);
         renderSuggestBox();
       });
       inp.addEventListener("keydown", e => {
