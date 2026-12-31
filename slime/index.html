@@ -1903,37 +1903,44 @@ canvas#writeCanvas {
 }
 .victory-stage {
   position: relative;
-  height: 74px;
+  min-height: 88px;
+  height: auto;
+  padding: 4px 6px 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 5px;
   animation: svVictoryPop 0.52s cubic-bezier(.22,1,.36,1) both;
 }
 .victory-confetti {
-  font-size: 14px;
-  line-height: 1;
-  letter-spacing: 5px;
+  font-size: 19px;
+  line-height: 1.1;
+  letter-spacing: 7px;
+  padding-left: 7px;
   animation: svConfettiFloat 1.6s ease-in-out infinite;
 }
 .victory-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 15px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #7C5CFC, #FF6B9A);
-  color: #FFFFFF;
-  font-size: 16px;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  box-shadow: 0 5px 14px rgba(124, 92, 252, 0.32);
+  justify-content: center;
+  gap: 7px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #C99A2E;
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
 }
 .victory-sub {
-  font-size: 10.5px;
+  font-size: 15.5px;
   font-weight: 800;
-  color: #6B4EE6;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #4635B1;
 }
 .tile-shake { animation: svTileShake 0.3s ease-in-out; background: #ffe5e8 !important; border-color: #ff5e6c !important; color: #c92a42 !important; }
 
@@ -4738,7 +4745,7 @@ canvas#writeCanvas {
               ? `<div class="victory-stage" id="bossSlimeBox">
                    <div class="victory-confetti">✨🎉🎊✨</div>
                    <div class="victory-pill">🏆 격파 완료!</div>
-                   <div class="victory-sub">${state.gameHintUsed ? "힌트 사용 · 한 번 더 도전!" : (state.gameWasMem ? "완벽해요! 복습 성공 🌟" : "대단해요! 암기 완료 🌟")}</div>
+                   <div class="victory-sub">${esc(w.w)} · ${esc(shortMeaning)}</div>
                  </div>`
               : `<div class="battle-slime" id="bossSlimeBox" style="height:74px;">
                    ${slimeSvg(boss.lv, 76)}
