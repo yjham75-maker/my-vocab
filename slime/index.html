@@ -2878,16 +2878,20 @@ canvas#writeCanvas {
       .replace(/[ˈˌːˑ()[\]\s│|.·]/g, "")
       .toLowerCase();
 
-    // Smooth common English endings for natural Korean reading
+    // Smooth common English syllabic/ending patterns for natural Korean reading
     ipa = ipa
-      .replace(/ʃən$/g, "ʃʌn")
-      .replace(/ʒən$/g, "ʒʌn")
-      .replace(/tʃən$/g, "tʃʌn")
-      .replace(/([bptdkgɡnfvszʃʒ])l$/g, "$1əl")
-      .replace(/([bptdkgɡnfvszʃʒ])l([sz])/g, "$1əl$2");
+      .replace(/ʃ[əʌ]?n(?=$|[sztd])/g, "ʃʌn")
+      .replace(/ʒ[əʌ]?n(?=$|[sztd])/g, "ʒʌn")
+      .replace(/tʃ[əʌ]?n(?=$|[sztd])/g, "tʃʌn")
+      .replace(/dʒ[əʌ]?n(?=$|[sztd])/g, "dʒʌn")
+      .replace(/([bptdkgɡnfvszθð])n(?=$|[sztd])/g, "$1ɨn")
+      .replace(/ʃl(?=$|[sztdm])/g, "ʃəl")
+      .replace(/(tʃ|dʒ|[bptdkgɡnfvszʒθð])l(?=$|[sztdm])/g, "$1ɨl")
+      .replace(/([szʃʒ])m(?=$|[sztd])/g, "$1ɨm")
+      .replace(/([eɛ])[rɹɾ]$/g, "$1ə");
 
     const tokens = [];
-    const digs = new Set(["tʃ","dʒ","eɪ","aɪ","oʊ","əʊ","aʊ","ɔɪ","ɪə","eə","ʊə","ei","ai","ou","au","oi"]);
+    const digs = new Set(["tʃ","dʒ","eɪ","aɪ","oʊ","əʊ","aʊ","ɔɪ","ɪə","eə","ʊə","ei","ai","ou","au","oi","ts","dz"]);
     let i = 0;
     while (i < ipa.length) {
       const two = ipa.slice(i, i + 2);
@@ -2895,24 +2899,53 @@ canvas#writeCanvas {
       else { tokens.push(ipa[i]); i += 1; }
     }
 
-    const CHO = { g:0, ɡ:0, k:15, d:3, t:16, b:7, p:17, s:9, ʃ:9, z:12, ʒ:12, dʒ:12, tʃ:14, h:18, m:6, n:2, r:5, ɹ:5, ɾ:5, l:5, f:17, v:7, θ:9, ð:3, w:11, j:11, ŋ:11 };
+    const CHO = { g:0, ɡ:0, k:15, d:3, t:16, b:7, p:17, s:9, ʃ:9, z:12, ʒ:12, dʒ:12, tʃ:14, ts:14, dz:12, h:18, m:6, n:2, r:5, ɹ:5, ɾ:5, l:5, f:17, v:7, θ:9, ð:3, w:11, j:11, ŋ:11 };
     const VMAP = {
       a:[0], ɑ:[0], ʌ:[4], ə:[4], ɜ:[4], ɚ:[4], ɝ:[4], ɛ:[5], e:[5], æ:[1],
-      i:[20], ɪ:[20], o:[8], ɒ:[8], ɔ:[8], u:[13], ʊ:[13],
+      i:[20], ɪ:[20], o:[8], ɒ:[8], ɔ:[8], u:[13], ʊ:[13], ɨ:[18],
       eɪ:[5,20], aɪ:[0,20], oʊ:[8,13], əʊ:[8,13], aʊ:[0,13], ɔɪ:[8,20],
       ei:[5,20], ai:[0,20], ou:[8,13], au:[0,13], oi:[8,20],
       ɪə:[20,4], eə:[5,4], ʊə:[13,4]
     };
     const JONG_OK = { m:16, n:4, ŋ:21, l:8 };
+    const JONG_STOP_BEFORE_C = { k:1, p:17 };
     const EU_TAIL = {
       t:"트", d:"드", ð:"드", p:"프", b:"브", f:"프", v:"브",
       k:"크", g:"그", ɡ:"그", s:"스", ʃ:"시", θ:"스",
-      z:"즈", ʒ:"지", dʒ:"지", tʃ:"치", r:"르", ɹ:"르", ɾ:"르",
+      z:"즈", ʒ:"지", dʒ:"지", tʃ:"치", ts:"츠", dz:"즈",
+      r:"르", ɹ:"르", ɾ:"르",
       l:"르", m:"므", n:"느", ŋ:"응"
     };
+    const Y_MAP = { u:17, ʊ:17, ɑ:2, a:2, ə:6, ɜ:6, ʌ:6, e:7, ɛ:7, o:12, ɔ:12 };
+    const W_MAP = { ɑ:9, a:9, aɪ:9, ai:9, ə:14, ʌ:14, e:15, ɛ:15, æ:15, eɪ:15, ei:15, i:16, ɪ:16, o:8, ɔ:8 };
     const mk = (c, j, jong = 0) => String.fromCharCode(0xAC00 + (c * 21 + j) * 28 + jong);
     const isV = t => VMAP[t] !== undefined;
     const isR = t => t === "r" || t === "ɹ" || t === "ɾ";
+    const isGlide = t => t === "j" || t === "w";
+
+    const consumeCoda = (idx, allowFinalK) => {
+      let jong = 0;
+      while (idx < tokens.length && isR(tokens[idx]) && (idx + 1 >= tokens.length || !isV(tokens[idx + 1]))) {
+        idx += 1;
+      }
+      if (idx < tokens.length && !isV(tokens[idx])) {
+        const tk = tokens[idx];
+        const nxtIsCorEnd = idx + 1 >= tokens.length || !isV(tokens[idx + 1]);
+        const nxtIsC = idx + 1 < tokens.length && !isV(tokens[idx + 1]);
+        const nxtIsGlide = idx + 1 < tokens.length && isGlide(tokens[idx + 1]);
+        if (JONG_OK[tk] !== undefined && nxtIsCorEnd && !nxtIsGlide) {
+          jong = JONG_OK[tk];
+          idx += 1;
+        } else if (JONG_STOP_BEFORE_C[tk] !== undefined && nxtIsC && !isR(tokens[idx + 1]) && tokens[idx + 1] !== "l" && !isGlide(tokens[idx + 1])) {
+          jong = JONG_STOP_BEFORE_C[tk];
+          idx += 1;
+        } else if (allowFinalK && tk === "k" && idx + 1 >= tokens.length) {
+          jong = 1;
+          idx += 1;
+        }
+      }
+      return [jong, idx];
+    };
 
     let out = "";
     const n = tokens.length;
@@ -2920,69 +2953,74 @@ canvas#writeCanvas {
       const t = tokens[k];
       if (isV(t)) {
         const seq = VMAP[t];
+        let idx = k + 1;
         for (let q = 0; q < seq.length; q++) {
           let jong = 0;
           if (q === seq.length - 1) {
-            while (k + 1 < n && isR(tokens[k + 1]) && (k + 2 >= n || !isV(tokens[k + 2]))) {
-              k += 1;
-            }
-            if (k + 1 < n && !isV(tokens[k + 1]) && JONG_OK[tokens[k + 1]] !== undefined && (k + 2 >= n || !isV(tokens[k + 2]))) {
-              jong = JONG_OK[tokens[k + 1]];
-              k += 1;
-            }
+            [jong, idx] = consumeCoda(idx, seq.length === 1);
           }
           out += mk(11, seq[q], jong);
         }
-        k += 1;
+        k = idx;
         continue;
+      }
+      // Consonant + glide (j/w) + vowel merge: fju -> 퓨, nju -> 뉴, lju -> 류, kwɛ -> 퀘
+      if (k + 2 < n && isGlide(tokens[k + 1]) && isV(tokens[k + 2]) && t !== "j" && t !== "w" && t !== "ŋ") {
+        const glide = tokens[k + 1];
+        const v = tokens[k + 2];
+        const seq = VMAP[v];
+        const gmap = glide === "j" ? Y_MAP : W_MAP;
+        if (gmap[v] !== undefined && !(glide === "j" && (t === "ʃ" || t === "ʒ" || t === "tʃ" || t === "dʒ"))) {
+          const cho = CHO[t] !== undefined ? CHO[t] : 11;
+          const firstJ = gmap[v];
+          let idx = k + 3;
+          if (seq.length === 1) {
+            let jong = 0;
+            [jong, idx] = consumeCoda(idx, true);
+            out += mk(cho, firstJ, jong);
+          } else {
+            out += mk(cho, firstJ, 0);
+            for (let q = 1; q < seq.length; q++) {
+              let jong = 0;
+              if (q === seq.length - 1) {
+                [jong, idx] = consumeCoda(idx, false);
+              }
+              out += mk(11, seq[q], jong);
+            }
+          }
+          k = idx;
+          continue;
+        }
       }
       if (k + 1 < n && isV(tokens[k + 1])) {
         const cho = CHO[t] !== undefined ? CHO[t] : 11;
         const nxt = tokens[k + 1];
         const seq = VMAP[nxt];
         let firstJ = seq[0];
-        if (t === "j") {
+        if (t === "j" && Y_MAP[nxt] !== undefined) {
+          firstJ = Y_MAP[nxt];
+        } else if (t === "w" && W_MAP[nxt] !== undefined) {
+          firstJ = W_MAP[nxt];
+        } else if (t === "ʃ") {
           if (nxt === "u" || nxt === "ʊ") firstJ = 17;
-          else if (nxt === "ɑ" || nxt === "a") firstJ = 2;
-          else if (nxt === "ə" || nxt === "ɜ" || nxt === "ʌ") firstJ = 6;
-          else if (nxt === "e" || nxt === "ɛ") firstJ = 7;
-          else if (nxt === "o" || nxt === "ɔ") firstJ = 12;
-        } else if (t === "w") {
-          if (nxt === "ɑ" || nxt === "a" || nxt === "ə" || nxt === "ʌ") firstJ = 9;
-          else if (nxt === "e" || nxt === "ɛ" || nxt === "æ") firstJ = 10;
-          else if (nxt === "i" || nxt === "ɪ") firstJ = 16;
-          else if (nxt === "o" || nxt === "ɔ") firstJ = 8;
-        } else if ((t === "dʒ" || t === "ʃ" || t === "tʃ") && (nxt === "u" || nxt === "ʊ")) {
-          firstJ = 17;
-        } else if ((t === "ʃ" || t === "ʒ" || t === "tʃ" || t === "dʒ") && (nxt === "ə" || nxt === "ʌ")) {
-          firstJ = 6;
+          else if (nxt === "ə" || nxt === "ʌ") firstJ = 6;
         }
-        let jong = 0;
-        let used = 2;
+        let idx = k + 2;
         if (seq.length === 1) {
-          while (k + used < n && isR(tokens[k + used]) && (k + used + 1 >= n || !isV(tokens[k + used + 1]))) {
-            used += 1;
-          }
-          if (k + used < n && !isV(tokens[k + used]) && JONG_OK[tokens[k + used]] !== undefined && (k + used + 1 >= n || !isV(tokens[k + used + 1]))) {
-            jong = JONG_OK[tokens[k + used]];
-            used += 1;
+          let jong = 0;
+          [jong, idx] = consumeCoda(idx, true);
+          out += mk(cho, firstJ, jong);
+        } else {
+          out += mk(cho, firstJ, 0);
+          for (let q = 1; q < seq.length; q++) {
+            let jong = 0;
+            if (q === seq.length - 1) {
+              [jong, idx] = consumeCoda(idx, false);
+            }
+            out += mk(11, seq[q], jong);
           }
         }
-        out += mk(cho, firstJ, jong);
-        for (let q = 1; q < seq.length; q++) {
-          let j2 = 0;
-          if (q === seq.length - 1) {
-            while (k + used < n && isR(tokens[k + used]) && (k + used + 1 >= n || !isV(tokens[k + used + 1]))) {
-              used += 1;
-            }
-            if (k + used < n && !isV(tokens[k + used]) && JONG_OK[tokens[k + used]] !== undefined && (k + used + 1 >= n || !isV(tokens[k + used + 1]))) {
-              j2 = JONG_OK[tokens[k + used]];
-              used += 1;
-            }
-          }
-          out += mk(11, seq[q], j2);
-        }
-        k += used;
+        k = idx;
       } else {
         if (EU_TAIL[t]) out += EU_TAIL[t];
         k += 1;
