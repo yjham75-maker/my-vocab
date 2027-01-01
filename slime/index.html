@@ -3393,6 +3393,74 @@ canvas#writeCanvas {
       return findSuggestions(q);
     }
 
+    function extractCrossRefs(meaning) {
+      const s = String(meaning || "").trim();
+      if (!s) return [];
+      const refs = [];
+      const parenRe = /\(\s*(?:=|→|see\s+|cf\.?\s*)([A-Za-z][A-Za-z\s'-]{1,36}?)\s*\)/gi;
+      let m;
+      while ((m = parenRe.exec(s)) !== null) {
+        const ref = m[1].trim();
+        if (ref && !refs.some(r => r.toLowerCase() === ref.toLowerCase())) refs.push(ref);
+      }
+      if (!refs.length) {
+        const plainRe = /^\s*(?:=|→)\s*([A-Za-z][A-Za-z\s'-]{1,36}?)(?:[,;/]|$)/;
+        const pm = plainRe.exec(s);
+        if (pm) refs.push(pm[1].trim());
+      }
+      return refs;
+    }
+
+    function isCrossRefOnlyMeaning(meaning) {
+      const s = String(meaning || "").trim();
+      if (!s) return false;
+      const hasHangul = /[가-힣]/.test(s);
+      if (hasHangul) return false;
+      return extractCrossRefs(s).length > 0;
+    }
+
+    async function resolveCrossRefMeanings(results) {
+      if (!Array.isArray(results) || !results.length) return results;
+      const byWord = new Map();
+      for (const r of results) {
+        const k = String(r.w || "").trim().toLowerCase();
+        if (k && /[가-힣]/.test(String(r.m || ""))) {
+          if (!byWord.has(k)) byWord.set(k, r);
+        }
+      }
+      const needFetch = new Set();
+      for (const r of results) {
+        if (!isCrossRefOnlyMeaning(r.m)) continue;
+        const refs = extractCrossRefs(r.m);
+        const hit = refs.find(ref => byWord.has(ref.toLowerCase()));
+        if (!hit && refs.length) needFetch.add(refs[0]);
+      }
+      if (needFetch.size) {
+        await Promise.all([...needFetch].slice(0, 2).map(async (refWord) => {
+          try {
+            const resp = await fetch(`https://slime-vocab-api.onrender.com/api/lookup?q=${encodeURIComponent(refWord)}`);
+            const refData = await resp.json();
+            const list = Array.isArray(refData.results) ? refData.results : [];
+            const refLow = refWord.toLowerCase();
+            const exact = list.find(x => String(x.w || "").trim().toLowerCase() === refLow && /[가-힣]/.test(String(x.m || "")));
+            const fallback = exact || list.find(x => /[가-힣]/.test(String(x.m || "")));
+            if (fallback) byWord.set(refLow, fallback);
+          } catch (_) {}
+        }));
+      }
+      return results.map(r => {
+        if (!isCrossRefOnlyMeaning(r.m)) return r;
+        const refs = extractCrossRefs(r.m);
+        const matchedRef = refs.find(ref => byWord.has(ref.toLowerCase()));
+        if (!matchedRef) return r;
+        const target = byWord.get(matchedRef.toLowerCase());
+        const targetM = String(target.m || "").trim();
+        if (!targetM) return r;
+        const merged = `${targetM} (${String(r.m || "").trim()})`;
+        return { ...r, m: merged, pos: r.pos || target.pos || "" };
+      });
+    }
+
     async function runLiveLookup(qOverride) {
       const q = (qOverride !== undefined ? qOverride : state.queryText).trim();
       if (!q) return;
@@ -3404,7 +3472,8 @@ canvas#writeCanvas {
         const res = await fetch(`https://slime-vocab-api.onrender.com/api/lookup?q=${encodeURIComponent(q)}`);
         const data = await res.json();
         if (state.queryText.trim().toLowerCase() !== q.toLowerCase()) return;
-        state.liveResults = Array.isArray(data.results) ? data.results : [];
+        const rawResults = Array.isArray(data.results) ? data.results : [];
+        state.liveResults = await resolveCrossRefMeanings(rawResults);
         if (!state.liveResults.length) {
           state.liveError = "온라인 사전에서도 일치하는 결과를 못 찾았어요.";
         }
